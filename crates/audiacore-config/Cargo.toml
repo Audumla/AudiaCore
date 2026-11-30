@@ -7,6 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+thiserror = { workspace = true }
 audiacore-errors = { path = "../audiacore-errors" }
 serde = { workspace = true }
 toml = { workspace = true }

@@ -52,9 +52,12 @@ an intentional API change is accepted.
 - Keep owned error types, stable code constants, and their error trait
   implementations in an owner-local `error.rs` where applicable. A crate whose
   purpose is stable error identity may keep that implementation in `lib.rs`.
-  Owner-local `errors.yaml` remains the canonical presentation catalogue
+  Owner-local `resources/errors.yaml` remains the canonical presentation catalogue
   where a coded-error contract exists; do not invent a code for a native
-  source error solely to satisfy layout.
+  source error solely to satisfy layout. Use admitted thiserror derives where
+  they remove boilerplate without changing error identity, public fields or
+  source-chain semantics. Display is a developer diagnostic, not a second
+  configurable message catalogue.
 - Prefer the standard library and admitted dependencies, ordinary Rust traits,
   explicit ownership and typed `Result` errors. Preserve the existing authority
   and sensitive-data boundaries. Document public APIs, invariants, errors and
@@ -65,7 +68,8 @@ an intentional API change is accepted.
 ```text
 crates/audiacore-example/
 ├── Cargo.toml
-├── errors.yaml                 # if the crate owns coded errors
+├── resources/
+│   └── errors.yaml             # if the crate owns coded errors
 ├── src/
 │   ├── lib.rs
 │   ├── error.rs
@@ -77,6 +81,11 @@ crates/audiacore-example/
     └── unit/
         └── file_store.rs      # private implementation tests
 ```
+
+Production data belongs in owner-local `resources/`; test-only data belongs
+in `tests/fixtures/` when needed. Use standard Cargo packaging and
+`include_str!` for compile-time inclusion when required; no implicit resource
+loader or runtime discovery.
 
 Production `src/` contains no test implementations or fixtures. Public API
 tests are automatically discovered by Cargo in package `tests/`; cross-crate

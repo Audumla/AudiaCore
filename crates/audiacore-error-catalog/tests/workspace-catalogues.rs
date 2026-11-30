@@ -11,7 +11,7 @@ fn every_owner_local_catalogue_is_valid_and_codes_are_unique() {
     let mut paths = fs::read_dir(crates_dir)
         .unwrap()
         .filter_map(Result::ok)
-        .map(|entry| entry.path().join("errors.yaml"))
+        .map(|entry| entry.path().join("resources/errors.yaml"))
         .filter(|path| path.is_file())
         .collect::<Vec<_>>();
     paths.sort();

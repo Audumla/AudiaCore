@@ -52,7 +52,7 @@ Apply rechecks observed bytes against the plan using separate matching read/writ
 
 Stable error code is the single source of category. Category is derived from the code prefix; configured error messages must not restate it.
 
-Owner-local `errors.yaml` contains only:
+Owner-local `resources/errors.yaml` contains only:
 
 ```yaml
 CODE:

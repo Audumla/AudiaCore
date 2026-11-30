@@ -75,7 +75,7 @@ assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|ErrorDefi
 for symbol in 'pub struct ErrorCode' 'pub enum ErrorCategory' 'pub trait CodedError'; do
   grep -RFq "$symbol" "$errors_src" || fail "stable errors missing $symbol"
 done
-[[ ! -e crates/audiacore-errors/errors.yaml ]] || fail "stable error identity must not own configured messages"
+[[ ! -e crates/audiacore-errors/resources/errors.yaml ]] || fail "stable error identity must not own configured messages"
 
 # Production coded errors and owner-local catalogues must match exactly.
 python - <<'PY'
@@ -95,7 +95,9 @@ for crate in sorted(Path("crates").glob("audiacore-*")):
             rust_codes.update(code_re.findall(path.read_text()))
 
     yaml_codes = set()
-    catalogue = crate / "errors.yaml"
+    if (crate / "errors.yaml").exists():
+        problems.append(f"{crate}: move production catalogue to resources/errors.yaml")
+    catalogue = crate / "resources/errors.yaml"
     if catalogue.is_file():
         text = catalogue.read_text()
         if re.search(r'^\s+kind:', text, re.MULTILINE):
