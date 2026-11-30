@@ -147,3 +147,31 @@ BAD-THING-001:
         ErrorCatalogueError::InvalidCode { .. }
     ));
 }
+
+#[test]
+fn malformed_placeholder_rejects_entire_catalogue_layer() {
+    let mut catalogue = ErrorCatalogue::new();
+    catalogue.register_yaml("existing", BASE).unwrap();
+    let malformed = r#"
+VAL-TEST-001:
+  message: "Valid message"
+  resolution: "Fix it"
+VAL-TEST-002:
+  message: "Invalid {a..b}"
+  resolution: "Fix it"
+"#;
+    assert!(matches!(
+        catalogue.register_yaml("bad", malformed),
+        Err(ErrorCatalogueError::InvalidTemplate { .. })
+    ));
+    assert!(
+        catalogue
+            .definition(ErrorCode::new("VAL-TEST-001"))
+            .is_none()
+    );
+    assert!(
+        catalogue
+            .definition(ErrorCode::new("CON-EXAMPLE-002"))
+            .is_some()
+    );
+}

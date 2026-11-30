@@ -35,7 +35,11 @@ assert_eq!(rendered.category(), "validation");
 
 A catalogue rejects duplicate code registrations across owners; `overlay_yaml()` is an explicit application-level replacement operation. Messages and resolutions come from caller-provided YAML: **discovery and loading of files are not automatic**. An error's category always derives from its stable code, not from catalogue configuration.
 
-The generic `Template::parse()`/`Template::render()` facility also works independently of error messages. This is **message formatting**, not a UI/presentation framework.
+The generic `Template::parse()`/`Template::render()` facility also works independently of error messages. This is **message formatting**, not a UI/presentation framework. A placeholder
+contains non-empty dot-separated mapping keys, with no whitespace or braces
+inside keys; surrounding placeholder whitespace is allowed. Unmatched or
+nested braces and empty path segments are rejected at parse time. Literal
+brace escaping and general template-language features are not supported.
 
 ## Logging is a separate core capability
 

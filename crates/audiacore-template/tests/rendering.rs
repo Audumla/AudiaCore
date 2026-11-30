@@ -65,3 +65,23 @@ fn non_mapping_intermediate_values_are_not_traversed() {
         TemplateError::MissingValue("session.id".to_owned())
     );
 }
+
+#[test]
+fn malformed_dotted_paths_and_unmatched_braces_fail_at_parse_time() {
+    for source in [
+        "{a..b}", "{.}", "{.name}", "{name.}", "{{name}}", "{a. b}", "{a b}", "text }", "{name} }",
+    ] {
+        assert_eq!(
+            Template::parse(source).unwrap_err().code().as_str(),
+            "VAL-TEMPLATE-003",
+            "{source}"
+        );
+    }
+    let template = Template::parse("π { session.provider-session-id }").unwrap();
+    assert_eq!(
+        template
+            .render(&context(json!({"session":{"provider-session-id":"ok"}})))
+            .unwrap(),
+        "π ok"
+    );
+}

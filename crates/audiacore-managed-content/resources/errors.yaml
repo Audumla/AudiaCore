@@ -5,5 +5,5 @@ CON-MCONTENT-001:
   message: "Managed Content observed state has changed."
   resolution: "Observe the current state again and compute a new plan."
 CON-MCONTENT-002:
-  message: "Managed Content read and write roots differ."
-  resolution: "Supply explicitly authorised read and write scopes with the same root."
+  message: "Managed Content authority roots do not match the observed root."
+  resolution: "Supply explicitly authorised read and write scopes matching the original observation, or observe again."

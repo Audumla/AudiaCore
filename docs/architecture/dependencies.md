@@ -126,6 +126,24 @@ Therefore:
 
 Reopen this policy only if a later AudiaCore production consumer itself requires a new dependency/source class, or a concrete application requirement cannot be expressed safely through standard Cargo/package mechanisms. Detailed evidence is in `stage9-application-assembly.md`.
 
+## Minimal contract decisions
+
+- Use ordinary Path/PathBuf with cap-std containment; no custom path
+  normalization or universal resource type. Directory discovery and mutation
+  already have cap-std APIs; admit only consumer-required host contracts.
+- Keep the small mapping-only template parser: tinytemplate introduces a
+  larger template language and borrowed-template lifetime requirements;
+  nanotemplate lacks equivalent nested mapping validation. Validate the
+  narrow grammar with standard string operations. Reassess maintained
+  engines only if real formatting requirements grow.
+- Standard Rust file locking is available at the current MSRV. Use it on an
+  already scoped file handle for cooperating participants when needed,
+  without a custom locking subsystem.
+- Retain the current capability-relative atomic write implementation and
+  restricted staging guarantees; do not replace it solely to adopt another
+  library. Figment/config-rs and the need for exact-input fingerprints are
+  bootstrap qualification questions, not new dependencies in this slice.
+
 ## Deferred candidates
 
 - `config-rs`: reconsider when a real application needs file/environment/other config source acquisition. Source acquisition stays outside `audiacore-config`.

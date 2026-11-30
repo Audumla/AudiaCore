@@ -1,5 +1,4 @@
 use audiacore_host::{FileHost, FileReadAuthority, FileWriteAuthority};
-use audiacore_managed_content::ManagedContentTarget;
 use std::{
     collections::BTreeMap,
     io,
@@ -13,11 +12,16 @@ use std::{
 #[derive(Default)]
 pub struct MemoryFileHost {
     files: Mutex<BTreeMap<PathBuf, Vec<u8>>>,
+    reads: AtomicUsize,
     writes: AtomicUsize,
     removes: AtomicUsize,
 }
 
 impl MemoryFileHost {
+    pub fn read_count(&self) -> usize {
+        self.reads.load(Ordering::Relaxed)
+    }
+
     pub fn mutation_counts(&self) -> (usize, usize) {
         (
             self.writes.load(Ordering::Relaxed),
@@ -31,15 +35,21 @@ impl FileHost for MemoryFileHost {
 
     fn read_optional(
         &self,
-        _authority: &FileReadAuthority,
+        authority: &FileReadAuthority,
         path: &Path,
     ) -> Result<Option<Vec<u8>>, Self::Error> {
-        Ok(self.files.lock().unwrap().get(path).cloned())
+        self.reads.fetch_add(1, Ordering::Relaxed);
+        Ok(self
+            .files
+            .lock()
+            .unwrap()
+            .get(&authority.root().join(path))
+            .cloned())
     }
 
     fn write(
         &self,
-        _authority: &FileWriteAuthority,
+        authority: &FileWriteAuthority,
         path: &Path,
         bytes: &[u8],
     ) -> Result<(), Self::Error> {
@@ -47,13 +57,16 @@ impl FileHost for MemoryFileHost {
         self.files
             .lock()
             .unwrap()
-            .insert(path.to_path_buf(), bytes.to_vec());
+            .insert(authority.root().join(path), bytes.to_vec());
         Ok(())
     }
 
-    fn remove(&self, _authority: &FileWriteAuthority, path: &Path) -> Result<(), Self::Error> {
+    fn remove(&self, authority: &FileWriteAuthority, path: &Path) -> Result<(), Self::Error> {
         self.removes.fetch_add(1, Ordering::Relaxed);
-        self.files.lock().unwrap().remove(path);
+        self.files
+            .lock()
+            .unwrap()
+            .remove(&authority.root().join(path));
         Ok(())
     }
 }
@@ -109,6 +122,6 @@ pub fn write_authority() -> FileWriteAuthority {
     FileWriteAuthority::new(authority_root()).unwrap()
 }
 
-pub fn target() -> ManagedContentTarget {
-    ManagedContentTarget::new("app.conf")
+pub fn target() -> PathBuf {
+    PathBuf::from("app.conf")
 }

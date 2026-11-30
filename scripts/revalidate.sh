@@ -240,12 +240,12 @@ assert_no_match 'Clock|TimeProvider|TimerManager|TimerRegistry|Scheduler|Task|Sl
 managed_src="crates/audiacore-managed-content/src"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|audiacore-(core|events|workflow|time|config|host-native)|OwnerId|OwnershipMismatch|ContributionId|Policy' \
   "Managed Content whole-file slice contains source/native/ownership/upward semantics" crates/audiacore-managed-content/src
-for symbol in ManagedContentTarget ManagedContentPlan ManagedContentApplyResult ManagedContentError; do
+for symbol in ManagedContentObservation ManagedContentPlan ManagedContentApplyResult ManagedContentError; do
   grep -RFq "$symbol" "$managed_src" || fail "Managed Content slice missing $symbol"
 done
 grep -RFq 'reconcile_presence' "$managed_src" || fail "Managed Content planning must delegate to reconcile"
-grep -RFq 'host.write(authority, plan.target().path()' "$managed_src" || fail "Managed Content apply must use plan-bound target"
-grep -RFq 'host.remove(authority, plan.target().path()' "$managed_src" || fail "Managed Content delete must use plan-bound target"
+grep -RFq 'host.write(authority, plan.target()' "$managed_src" || fail "Managed Content apply must use plan-bound target"
+grep -RFq 'host.remove(authority, plan.target()' "$managed_src" || fail "Managed Content delete must use plan-bound target"
 assert_no_match 'Parser|Watcher|Scheduler|Retry|Backoff|Cas|CAS|Manager|Registry|Receipt' \
   "Managed Content whole-file slice regained unearned semantics" "$managed_src"
 

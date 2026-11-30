@@ -52,6 +52,8 @@ fn validate_file_root(root: &Path) -> Result<(), FileAuthorityError> {
 }
 
 /// Minimal whole-regular-file effect boundary. Unsupported file types are errors.
+/// Native requests accept relative paths or absolute paths under the granted root;
+/// parent-directory components are rejected rather than collapsed.
 /// A native implementation may read a contained link to a regular file, but
 /// must not write through or remove a symbolic-link leaf.
 pub trait FileHost: Send + Sync {

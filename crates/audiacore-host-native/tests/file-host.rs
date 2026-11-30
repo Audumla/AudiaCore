@@ -259,3 +259,52 @@ fn native_error_preserves_diagnostic_and_source() {
         io::ErrorKind::PermissionDenied
     );
 }
+
+#[test]
+fn ambiguous_parent_components_never_retarget_a_file() {
+    let root = TempRoot::new().unwrap();
+    fs::create_dir(root.path().join("nested")).unwrap();
+    fs::write(root.path().join("state.bin"), b"original").unwrap();
+    let reader = FileReadAuthority::new(root.path()).unwrap();
+    let writer = FileWriteAuthority::new(root.path()).unwrap();
+    for target in [
+        PathBuf::from("nested/../state.bin"),
+        root.path().join("nested/../state.bin"),
+    ] {
+        assert!(matches!(
+            NativeFileHost.read_optional(&reader, &target),
+            Err(NativeHostError::OutsideAuthority { .. })
+        ));
+        assert!(matches!(
+            NativeFileHost.write(&writer, &target, b"blocked"),
+            Err(NativeHostError::OutsideAuthority { .. })
+        ));
+        assert!(matches!(
+            NativeFileHost.remove(&writer, &target),
+            Err(NativeHostError::OutsideAuthority { .. })
+        ));
+    }
+    assert_eq!(
+        fs::read(root.path().join("state.bin")).unwrap(),
+        b"original"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn parent_component_after_contained_symlink_is_rejected() {
+    use std::os::unix::fs::symlink;
+    let root = TempRoot::new().unwrap();
+    fs::create_dir_all(root.path().join("a/b")).unwrap();
+    fs::write(root.path().join("a/state"), b"nested").unwrap();
+    fs::write(root.path().join("state"), b"root").unwrap();
+    symlink("a/b", root.path().join("link")).unwrap();
+    let reader = FileReadAuthority::new(root.path()).unwrap();
+    let writer = FileWriteAuthority::new(root.path()).unwrap();
+    let target = Path::new("link/../state");
+    assert!(NativeFileHost.read_optional(&reader, target).is_err());
+    assert!(NativeFileHost.write(&writer, target, b"blocked").is_err());
+    assert!(NativeFileHost.remove(&writer, target).is_err());
+    assert_eq!(fs::read(root.path().join("state")).unwrap(), b"root");
+    assert_eq!(fs::read(root.path().join("a/state")).unwrap(), b"nested");
+}

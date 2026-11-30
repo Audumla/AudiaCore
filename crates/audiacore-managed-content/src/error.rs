@@ -10,7 +10,7 @@ pub enum ManagedContentError<E> {
     Host(#[source] E),
     #[error("Managed Content observed state has changed")]
     StalePlan,
-    #[error("Managed Content read and write roots must match")]
+    #[error("Managed Content read and write roots must match the observed root")]
     AuthorityMismatch,
 }
 
