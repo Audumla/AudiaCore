@@ -183,3 +183,24 @@ fn identifier_validation_has_stable_error_identity() {
         "VAL-WORKFLOW-001"
     );
 }
+
+#[test]
+fn typed_definition_error_keeps_code_display_and_source_contracts() {
+    use std::{error::Error, io};
+    let rejected = WorkflowError::Definition(io::Error::other("synthetic rejection"));
+    assert_eq!(rejected.code().as_str(), "CON-WORKFLOW-003");
+    assert_eq!(
+        rejected.to_string(),
+        "workflow definition rejected transition: synthetic rejection"
+    );
+    assert_eq!(
+        rejected.source().unwrap().to_string(),
+        "synthetic rejection"
+    );
+    // A domain rejection need only implement Display to be formatted.
+    let display_only = WorkflowError::Definition("display-only domain error");
+    assert_eq!(
+        display_only.to_string(),
+        "workflow definition rejected transition: display-only domain error"
+    );
+}

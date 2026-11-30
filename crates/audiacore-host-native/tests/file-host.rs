@@ -240,3 +240,22 @@ fn regular_file_symlink_within_scope_can_be_read() {
             .is_err()
     );
 }
+
+#[test]
+fn native_error_preserves_diagnostic_and_source() {
+    use std::{error::Error, io};
+    let error = NativeHostError::ReadFile {
+        path: PathBuf::from("state.bin"),
+        source: io::Error::new(io::ErrorKind::PermissionDenied, "synthetic source"),
+    };
+    assert_eq!(error.to_string(), "cannot read file \"state.bin\"");
+    assert_eq!(
+        error
+            .source()
+            .unwrap()
+            .downcast_ref::<io::Error>()
+            .unwrap()
+            .kind(),
+        io::ErrorKind::PermissionDenied
+    );
+}

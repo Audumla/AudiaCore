@@ -19,7 +19,7 @@ Canonical records:
 - `audiacore-core` remains capability-neutral and effect-free. `Application<C>` is only an opaque composition seam, not a container framework.
 - Reconciliation owns desired-versus-observed planning only.
 - Managed Content is the canonical capability family. Its current implementation is only the whole-file slice; higher ownership semantics must be earned explicitly.
-- Stable error-code prefixes own error category. Component `errors.yaml` files contain only canonical message and resolution.
+- Stable error-code prefixes own error category. Owner-local `resources/errors.yaml` files contain only canonical message and resolution.
 - Keep domain events, operation evidence, tracing, execution output, status, and diagnostics distinct.
 - External source resolution happens before application/bootstrap assembly. Normal runtime receives typed collaborators and does not know whether implementations were built in, local, or externally sourced.
 - Package lifecycle and runtime loading are separate higher concerns; do not fold them into composition by default.

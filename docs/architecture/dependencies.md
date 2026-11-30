@@ -71,10 +71,26 @@ The generic sensitive-value wrapper is now dependency-free. Arbitrary text
 sanitization is external; credential references and resolution are deferred
 until bootstrap earns them.
 
+### Typed error simplification
+
+Admit [thiserror 2.0.21](https://docs.rs/thiserror/2.0.21/thiserror/) for
+config, events, host, native host, managed content, template and workflow.
+Derive standard Rust Error and Display instead of maintaining repetitive
+implementations. Stable CodedError mappings remain explicit and configured
+presentation remains owner-local resources/errors.yaml. Keep custom Debug
+where required for sensitive data. Keep the dependency-free core, error identity
+and small timer implementation unchanged. The catalogue's existing String
+fields named source represent provenance, not chained errors; retain its
+manual implementation rather than changing public fields to suit a macro.
+No new error framework or code-generation infrastructure. The two added
+packages (thiserror and its derive implementation) use the existing
+proc-macro2, quote and syn dependencies.
+
 ## Current direct dependencies
 
 | Dependency | Role | Boundary |
 | --- | --- | --- |
+| `thiserror 2.0.21` | standard Error/Display derives | selected capability implementations |
 | `cap-std 4.0.3` | capability-relative filesystem implementation | `audiacore-host-native` only |
 | `cap-fs-ext 4.0.3` | Unix nonblocking capability-relative open | Unix native host only |
 | `serde 1.0.229` | typed deserialization | data boundaries only |

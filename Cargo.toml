@@ -27,6 +27,7 @@ license = "Apache-2.0"
 # Direct third-party dependencies are admitted here once and inherited by
 # members. Cargo.lock fixes the exact resolved graph.
 [workspace.dependencies]
+thiserror = "2.0.21"
 cap-std = { version = "4.0.3", default-features = false }
 cap-fs-ext = { version = "4.0.3", default-features = false }
 serde = "1.0.229"
