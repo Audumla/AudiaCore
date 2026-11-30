@@ -1,9 +1,8 @@
-use std::{
-    error::Error,
-    fs,
-    path::{Path, PathBuf},
-    time::{SystemTime, UNIX_EPOCH},
-};
+mod temp_root;
+
+use temp_root::TempRoot;
+
+use std::{error::Error, fs};
 
 use audiacore_core::{Application, ApplicationId, CorrelationId};
 use audiacore_events::{EventId, EventPolicy, EventStream, EventStreamId};
@@ -24,30 +23,6 @@ struct SmokeComposition {
     write_authority: FileWriteAuthority,
     target: ManagedContentTarget,
     events: EventStream<SmokeEvent>,
-}
-
-struct TempRoot(PathBuf);
-
-impl TempRoot {
-    fn new() -> Result<Self, Box<dyn Error>> {
-        let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "audiacore-foundation-smoke-{}-{nonce}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&path)?;
-        Ok(Self(path))
-    }
-
-    fn path(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl Drop for TempRoot {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
 }
 
 #[test]
@@ -161,5 +136,28 @@ fn native_stale_create_preserves_external_content() -> Result<(), Box<dyn Error>
     let error = apply(&host, &reader, &writer, &planned).unwrap_err();
     assert_eq!(error.code().as_str(), "CON-MCONTENT-001");
     assert_eq!(fs::read(root.path().join("state.bin"))?, b"external");
+    Ok(())
+}
+
+#[test]
+fn smoke_roots_are_unique_and_independently_owned() -> Result<(), Box<dyn Error>> {
+    let mut roots = std::thread::scope(|scope| {
+        (0..32)
+            .map(|_| scope.spawn(TempRoot::new))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|task| task.join().unwrap())
+            .collect::<Result<Vec<_>, _>>()
+    })?;
+    let paths = roots
+        .iter()
+        .map(|root| root.path().to_owned())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(paths.len(), roots.len());
+    let removed = roots.pop().unwrap();
+    let removed_path = removed.path().to_owned();
+    drop(removed);
+    assert!(!removed_path.exists());
+    assert!(roots.iter().all(|root| root.path().is_dir()));
     Ok(())
 }
