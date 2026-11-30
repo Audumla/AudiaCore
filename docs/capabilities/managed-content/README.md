@@ -1,6 +1,6 @@
 # Managed Content
 
-**Implemented:** `audiacore-managed-content`, whole-file desired-state management only. [Source and tests](../../../crates/audiacore-managed-content/src/lib.rs) · [cross-crate smoke test](../../../tests/smoke/foundation.rs)
+**Implemented:** `audiacore-managed-content`, whole-file desired-state management only. [Source](../../../crates/audiacore-managed-content/src/) · [integration tests](../../../crates/audiacore-managed-content/tests/reconciliation.rs) · [cross-crate smoke test](../../../tests/smoke/tests/foundation.rs)
 
 ```rust
 use audiacore_managed_content::{observe, plan, apply};

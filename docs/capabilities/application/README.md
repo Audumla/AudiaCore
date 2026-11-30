@@ -1,6 +1,6 @@
 # Application and identity
 
-**Implemented:** `audiacore-core`. [Source](../../../crates/audiacore-core/src/lib.rs) · [tests](../../../crates/audiacore-core/src/lib.rs)
+**Implemented:** `audiacore-core`. [Source](../../../crates/audiacore-core/src/lib.rs) · [tests](../../../crates/audiacore-core/tests/application.rs)
 
 Use `ApplicationId`, `ExecutionId`, `CorrelationId`, and `ExecutionContext` for stable identity. `Application<C>` wraps **caller-owned concrete composition** without deciding how it is constructed or run.
 

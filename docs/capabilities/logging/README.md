@@ -33,8 +33,8 @@ Use `subscriber_with_writer(level, writer)` to route formatted events to a calle
 
 ## Validation
 
-- [Crate tests](../../../crates/audiacore-logging/src/lib.rs) exercise correlated success, coded failure, redaction, and level filtering using an isolated subscriber (no global mutation).
-- [Black-box native smoke](../../../tests/smoke/observability.rs) exercises a real native Managed Content write, a denied write, and correlated logging from an application-owned subscriber.
+- [Crate tests](../../../crates/audiacore-logging/tests/logging.rs) exercise correlated success, coded failure, redaction, and level filtering using an isolated subscriber (no global mutation).
+- [Black-box native smoke](../../../tests/smoke/tests/observability.rs) exercises a real native Managed Content write, a denied write, and correlated logging from an application-owned subscriber.
 - [Revalidation gate](../../../scripts/revalidate.sh) enforces the logging crate dependency boundary while preventing direct `tracing` dependencies from leaking into low-level AudiaCore capability crates.
 
 **Historical decision:** Stage 7 proved `tracing` plus `tracing-subscriber`. The Stage 8 cleanup retired the proof-only application crate and, with it, the sole tracing implementation. This production logging crate restores that accepted design without reinstating the obsolete app composition.

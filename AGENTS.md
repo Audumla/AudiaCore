@@ -26,6 +26,7 @@ Canonical records:
 - Do not add service locators, generic managers, global registries, ambient context, universal component lifecycle traits, or plugin frameworks without concrete multi-consumer evidence.
 - Prefer standard-library and already-admitted APIs; compare maintained alternatives before adding custom infrastructure. Minimize total maintenance, not dependency count. Record why a new implementation or dependency is necessary.
 - Direct third-party dependencies are admitted once at the workspace root and must be maintained, proportionate, platform-compatible, and correctly layered.
+- Follow Cargo's standard layout and Rust API Guidelines: split modules by responsibility, keep stable public re-exports, use package-local tests/ for public API contracts, tests/common/mod.rs for shared integration fixtures, and cfg(test) child modules for private implementation tests. Keep small cohesive unit tests inline; move substantial suites to separate files. Do not add layers or crates merely to shorten files.
 - Git history is the archive. Remove obsolete proving code, compatibility aliases, old terminology, generated artifacts, and duplicate instructions from the active tree.
 
 Every production change must pass formatting, Clippy, tests, dependency admission, semantic layer gates, supply-chain checks, and Ubuntu/macOS/Windows CI.

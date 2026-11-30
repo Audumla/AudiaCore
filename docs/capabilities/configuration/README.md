@@ -1,6 +1,6 @@
 # Configuration
 
-**Implemented:** `audiacore-config`. [Source and tests](../../../crates/audiacore-config/src/lib.rs)
+**Implemented:** `audiacore-config`. [Source](../../../crates/audiacore-config/src/) · [integration tests](../../../crates/audiacore-config/tests/resolution.rs)
 
 Resolve ordered, already-acquired TOML layers into a typed `ResolvedConfig<T>` with layer provenance and an exact-input revision. Later layers override earlier layers.
 

@@ -1,6 +1,6 @@
-mod temp_root;
+mod common;
 
-use temp_root::TempRoot;
+use common::TempRoot;
 
 use std::{error::Error, fs};
 

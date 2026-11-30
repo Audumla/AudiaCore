@@ -1,6 +1,6 @@
 # Sensitive values
 
-**Implemented:** `audiacore-sensitive`. [Source and tests](../../../crates/audiacore-sensitive/src/lib.rs)
+**Implemented:** `audiacore-sensitive`. [Source](../../../crates/audiacore-sensitive/src/lib.rs) · [integration tests](../../../crates/audiacore-sensitive/tests/redaction.rs)
 
 Wrap values in `Sensitive<T>` to prevent accidental plaintext exposure in debug formatting. Revealing a value is an explicit call to `expose()` or `into_inner()`. `SensitiveKey` identifies validated secret keys; `redact_text()` provides deterministic string redaction against explicitly supplied sensitive values.
 
