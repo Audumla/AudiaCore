@@ -1,5 +1,5 @@
 # AudiaCore transitive dependency policy.
-# cargo-deny 0.20.2, run by the SHA-pinned official action in revalidation.yml.
+# cargo-deny 0.22.2, run by the SHA-pinned official action in revalidation.yml.
 
 [graph]
 # Evaluate target-specific dependency edges for every supported OS family.
@@ -11,7 +11,7 @@ targets = [
 ]
 
 [advisories]
-# cargo-deny 0.20 denies advisory findings by default. Exceptions must be
+# cargo-deny denies advisory findings by default. Exceptions must be
 # explicit, justified, and reviewed here rather than silently downgraded.
 ignore = []
 
