@@ -28,7 +28,7 @@ Accepted outcomes:
 
 The external consumer lived on the legacy AUDiaGentic line only to prove the boundary. Its integration PR was closed unmerged once the greenfield ownership boundary was clarified. It is not a production destination for the Rust rebuild.
 
-Package install/update/remove, component compatibility metadata, declarative assembly above Cargo, dynamic loading, and WASM remain separate deferred concerns that require their own concrete consumer.
+Package install/update/remove, component compatibility metadata, declarative assembly above Cargo, and dynamic loading (including a WASM plugin runtime) remain separate deferred concerns that require their own concrete consumer. Compile-target portability is qualification of existing capabilities, not runtime loading.
 
 Proof progression, commits, workflow runs, and lock classification are preserved in `stage9-application-assembly.md`.
 
@@ -50,6 +50,28 @@ boundary tests and compile-fail examples; source-text checks are supplementary
 review guards, not proof of semantics. Retain the smallest implementation,
 remove unearned constructs, and record valid deferred or external requirements
 rather than maintaining speculative APIs.
+
+Remaining qualification work, before expanding the foundation:
+
+1. Close the current contract gaps: bind Managed Content plans to the intended
+   resource and authority scope (without claiming physical file identity or
+   atomic conditional mutation); validate the existing narrow dotted-path
+   template grammar; document that exact-input configuration fingerprints may
+   disclose information about low-entropy secrets and must not be published as
+   safe metadata. Keep credential resolution for bootstrap.
+2. Qualify existing crates for native and `wasm32-unknown-unknown` compilation
+   wherever their semantics permit. Record the actual target support and
+   isolate native-only dependencies. Compile success is not behavioral
+   equivalence; qualify browser execution when a concrete browser consumer
+   needs it. No WASM runtime, browser framework or new abstraction is implied.
+3. Clarify native and relative path interpretation, symlink handling,
+   containment, and the scope of existing read/write authority before adding
+   filesystem operations. Review existing atomicity and durability guarantees
+   without exposing internal mechanisms.
+
+Keep this pass limited to existing contracts and qualification. Use the
+[reuse-first dependency policy](dependencies.md#reuse-first-admission);
+do not add speculative APIs, frameworks or new crates.
 
 ## Next implementation checkpoint — greenfield application/bootstrap
 
@@ -73,6 +95,34 @@ Text sanitization, arbitrary-output scanning, secret detection/classification,
 DLP, and credential vault implementations are external security capabilities,
 not obligations of the foundation. Reconsider them only for a concrete
 consumer; do not reintroduce dormant text-redaction helpers.
+
+### Consumer-driven host extensions — candidates, not committed APIs
+
+Use production bootstrap or an independent consuming application to demonstrate
+each missing primitive. A separate planning application owns its planning,
+repository, collection and persistence semantics; it is not part of AudiaCore.
+
+- First candidates: scoped directory enumeration and metadata inspection,
+  directory creation and empty-directory removal. Extend existing host
+  ownership only where necessary; do not require unrelated implementations
+  to implement operations they do not use. Establish discovery authority
+  explicitly; do not silently broaden existing grants.
+- Use Rust `Path`/`PathBuf` and existing capability-relative APIs. Add logical
+  path semantics only if native paths cannot satisfy a real portable consumer.
+  Compose recursion from enumeration; defer recursive deletion until justified.
+- Retain existing native atomic replacement, staging, synchronization and
+  permission behavior. Add exclusive creation or other individual operations
+  only for a demonstrated requirement.
+- Qualify advisory coordination using standard Rust file locking or maintained
+  libraries before adding any shared contract. Advisory locks coordinate
+  cooperating participants only. Defer conditional replace/remove until the
+  required guarantee can be proved; observation followed by mutation is not
+  atomic compare-and-swap.
+
+Do not introduce universal resource/provider abstractions, transaction engines,
+repository management, distributed coordination or application policies.
+Application-specific and independently reusable higher-level capabilities
+can remain outside AudiaCore.
 
 ## 10. Managed Content higher slices
 

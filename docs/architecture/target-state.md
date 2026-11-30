@@ -13,6 +13,8 @@ Status vocabulary: **PROVEN**, **REQUIRED / DEFERRED**, **PARTIAL**, **HYPOTHESI
 | Config source acquisition | REQUIRED / DEFERRED | AudiaCore configuration edge; exact source contracts still to be earned |
 | File/process host contracts | PROVEN | `audiacore-host` |
 | Native file/process adapters | PROVEN | `audiacore-host-native` |
+| Portable compilation of existing capabilities | REQUIRED / DEFERRED | qualify native and WASM targets per crate before claiming support; native adapters remain native-only |
+| Scoped discovery and directory operations | HYPOTHESIS | existing host ownership; admit the smallest operation demonstrated by a consumer |
 | Canonical messaging/event foundation | PARTIAL | `audiacore-events` proves envelopes, correlation/causation, sequencing, retention, and cursors; queue/broker delivery must evolve this into one model, not add a parallel engine |
 | Workflow transition primitives | PROVEN | `audiacore-workflow` |
 | Time/timer primitives | PROVEN | `audiacore-time` |
@@ -34,7 +36,7 @@ Status vocabulary: **PROVEN**, **REQUIRED / DEFERRED**, **PARTIAL**, **HYPOTHESI
 | Logging / tracing (structured application edge) | PROVEN | `audiacore-logging`: execution correlation, coded failures, configurable standard subscriber; restored from Stage 7 |
 | Distributed telemetry/export and richer diagnostics | REQUIRED / DEFERRED | higher application/observability edge |
 | Runtime dynamic-library loading | HYPOTHESIS | only if deployment requirements justify it |
-| WASM plugin runtime | HYPOTHESIS | only if isolation/portability requirements justify it |
+| WASM plugin runtime | HYPOTHESIS | only if runtime extension/isolation requirements justify it; separate from compile-target portability |
 | Global service locator/provider registry | REJECTED | nowhere |
 | Generic manager framework | REJECTED | nowhere |
 

@@ -142,9 +142,9 @@ This document is a target boundary, not a permanent enumeration of every future 
 
 Before adding or extracting a capability:
 
-1. identify the concrete application requirement;
-2. decide whether the semantics are broadly application-foundational or integration-specific;
-3. if foundational, extend AudiaCore through the smallest stable contract;
-4. if integration-specific, implement it in a separate repository against AudiaCore;
-5. prove independent build/test and external Cargo composition;
-6. revise this boundary if concrete evidence shows the classification is wrong.
+1. Identify the concrete application requirement and show why existing capabilities, composed directly, are insufficient.
+2. Apply the [reuse-first dependency policy](dependencies.md#reuse-first-admission); do not duplicate maintained library functionality.
+3. Decide whether the semantics are application-foundational or higher-level/integration-specific. Prefer the existing capability owner and the smallest necessary public contract; keep mechanisms private.
+4. Preserve authority, dependency and portability boundaries; document only guarantees implementations actually support.
+5. Where ownership is uncertain or higher-level, qualify the capability outside AudiaCore.
+6. Prove independent build/test and external Cargo composition; retain only demonstrated abstractions. Revise this boundary if concrete evidence shows the classification is wrong.
