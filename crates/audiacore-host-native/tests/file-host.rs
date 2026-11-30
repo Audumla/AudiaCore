@@ -3,12 +3,9 @@ use audiacore_host_native::{NativeFileHost, NativeHostError};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-mod common;
-use common::TempRoot;
-
 #[test]
 fn optional_read_write_overwrite_and_remove_are_authority_mediated() {
-    let root_fixture = TempRoot::new().unwrap();
+    let root_fixture = tempfile::tempdir().unwrap();
     let root = root_fixture.path();
 
     let host = NativeFileHost;
@@ -29,7 +26,7 @@ fn optional_read_write_overwrite_and_remove_are_authority_mediated() {
 
 #[test]
 fn absolute_target_beneath_root_uses_the_same_authority() {
-    let root_fixture = TempRoot::new().unwrap();
+    let root_fixture = tempfile::tempdir().unwrap();
     let root = root_fixture.path();
     let target = root.join("state.bin");
 
@@ -45,9 +42,9 @@ fn absolute_target_beneath_root_uses_the_same_authority() {
 
 #[test]
 fn parent_escape_is_rejected_for_read_write_and_remove() {
-    let root_fixture = TempRoot::new().unwrap();
+    let root_fixture = tempfile::tempdir().unwrap();
     let root = root_fixture.path();
-    let outside_fixture = TempRoot::new().unwrap();
+    let outside_fixture = tempfile::tempdir().unwrap();
     let outside = outside_fixture.path();
     fs::write(outside.join("state.bin"), b"outside").unwrap();
 
@@ -75,7 +72,7 @@ fn parent_escape_is_rejected_for_read_write_and_remove() {
 
 #[test]
 fn missing_leaf_requires_a_valid_existing_parent() {
-    let root_fixture = TempRoot::new().unwrap();
+    let root_fixture = tempfile::tempdir().unwrap();
     let root = root_fixture.path();
 
     let host = NativeFileHost;
@@ -89,7 +86,7 @@ fn missing_leaf_requires_a_valid_existing_parent() {
 
 #[test]
 fn authority_root_must_exist_as_a_directory_at_effect_time() {
-    let root_fixture = TempRoot::new().unwrap();
+    let root_fixture = tempfile::tempdir().unwrap();
     let root = root_fixture.path();
     let root = root.join("not-directory");
     fs::write(&root, b"not a directory").unwrap();
@@ -108,9 +105,9 @@ fn authority_root_must_exist_as_a_directory_at_effect_time() {
 fn directory_symlink_escape_is_rejected() {
     use std::os::unix::fs::symlink;
 
-    let root_fixture = TempRoot::new().unwrap();
+    let root_fixture = tempfile::tempdir().unwrap();
     let root = root_fixture.path();
-    let outside_fixture = TempRoot::new().unwrap();
+    let outside_fixture = tempfile::tempdir().unwrap();
     let outside = outside_fixture.path();
     fs::write(outside.join("state.bin"), b"outside").unwrap();
     symlink(outside, root.join("escape")).unwrap();
@@ -130,9 +127,9 @@ fn directory_symlink_escape_is_rejected() {
 fn symlink_leaf_is_never_replaced_or_removed() {
     use std::os::unix::fs::symlink;
 
-    let root_fixture = TempRoot::new().unwrap();
+    let root_fixture = tempfile::tempdir().unwrap();
     let root = root_fixture.path();
-    let outside_fixture = TempRoot::new().unwrap();
+    let outside_fixture = tempfile::tempdir().unwrap();
     let outside = outside_fixture.path();
     let outside_file = outside.join("state.bin");
     fs::write(&outside_file, b"outside").unwrap();
@@ -154,7 +151,7 @@ fn symlink_leaf_is_never_replaced_or_removed() {
 
 #[test]
 fn directory_is_rejected_as_a_file() {
-    let root = TempRoot::new().unwrap();
+    let root = tempfile::tempdir().unwrap();
     fs::create_dir(root.path().join("directory")).unwrap();
     let reader = FileReadAuthority::new(root.path()).unwrap();
     let writer = FileWriteAuthority::new(root.path()).unwrap();
@@ -178,7 +175,7 @@ fn directory_is_rejected_as_a_file() {
 fn special_file_is_rejected_without_blocking_or_mutation() {
     use std::os::unix::fs::{FileTypeExt, symlink};
     use std::{process::Command, sync::mpsc, thread, time::Duration};
-    let root = TempRoot::new().unwrap();
+    let root = tempfile::tempdir().unwrap();
     let fifo = root.path().join("fifo");
     assert!(
         Command::new("mkfifo")
@@ -223,7 +220,7 @@ fn special_file_is_rejected_without_blocking_or_mutation() {
 #[test]
 fn regular_file_symlink_within_scope_can_be_read() {
     use std::os::unix::fs::symlink;
-    let root = TempRoot::new().unwrap();
+    let root = tempfile::tempdir().unwrap();
     fs::write(root.path().join("regular"), b"data").unwrap();
     symlink("regular", root.path().join("link")).unwrap();
     symlink("missing", root.path().join("dangling")).unwrap();
@@ -262,7 +259,7 @@ fn native_error_preserves_diagnostic_and_source() {
 
 #[test]
 fn ambiguous_parent_components_never_retarget_a_file() {
-    let root = TempRoot::new().unwrap();
+    let root = tempfile::tempdir().unwrap();
     fs::create_dir(root.path().join("nested")).unwrap();
     fs::write(root.path().join("state.bin"), b"original").unwrap();
     let reader = FileReadAuthority::new(root.path()).unwrap();
@@ -294,7 +291,7 @@ fn ambiguous_parent_components_never_retarget_a_file() {
 #[test]
 fn parent_component_after_contained_symlink_is_rejected() {
     use std::os::unix::fs::symlink;
-    let root = TempRoot::new().unwrap();
+    let root = tempfile::tempdir().unwrap();
     fs::create_dir_all(root.path().join("a/b")).unwrap();
     fs::write(root.path().join("a/state"), b"nested").unwrap();
     fs::write(root.path().join("state"), b"root").unwrap();

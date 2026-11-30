@@ -110,3 +110,27 @@ fn large_retention_is_a_limit_not_an_upfront_allocation() {
         .unwrap();
     assert_eq!(events.len(), 1);
 }
+
+#[test]
+fn pages_use_retained_offsets_after_ring_wraparound() {
+    let mut events = stream(EventPolicy::bounded(3).unwrap());
+    for id in 1..=12 {
+        append(&mut events, id, JobEvent::Progress(id as u8));
+    }
+    for cursor in 9..=12 {
+        for limit in [1, 2, 3, usize::MAX] {
+            let page = events.page_after(EventCursor::new(cursor), limit).unwrap();
+            let expected = ((cursor + 1)..=12).take(limit).collect::<Vec<_>>();
+            assert_eq!(
+                page.events()
+                    .iter()
+                    .map(|event| event.sequence().get())
+                    .collect::<Vec<_>>(),
+                expected
+            );
+            let last = expected.last().copied().unwrap_or(cursor);
+            assert_eq!(page.next_cursor(), EventCursor::new(last));
+            assert_eq!(page.has_more(), last < 12);
+        }
+    }
+}

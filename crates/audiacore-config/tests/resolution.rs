@@ -49,13 +49,10 @@ fn layer(id: &str) -> ConfigLayerId {
 }
 
 #[test]
-fn default_and_new_share_the_same_provenance_basis() {
+fn default_and_new_resolve_empty_layers_equally() {
     assert_eq!(
-        ConfigLayers::default()
-            .resolve::<Table>()
-            .unwrap()
-            .revision(),
-        ConfigLayers::new().resolve::<Table>().unwrap().revision()
+        ConfigLayers::default().resolve::<Table>().unwrap(),
+        ConfigLayers::new().resolve::<Table>().unwrap()
     );
 }
 
@@ -102,27 +99,7 @@ fn ordered_layers_recursively_override_without_external_sources() {
 }
 
 #[test]
-fn revision_tracks_exact_ordered_inputs_not_semantic_equivalence() {
-    let first = ConfigLayers::new()
-        .merge_toml(layer("defaults"), "value = 1\n")
-        .unwrap();
-    let second = ConfigLayers::new()
-        .merge_toml(layer("defaults"), "value=1\n")
-        .unwrap();
-
-    #[derive(Debug, Deserialize)]
-    struct ValueConfig {
-        value: u32,
-    }
-
-    let first = first.resolve::<ValueConfig>().unwrap();
-    let second = second.resolve::<ValueConfig>().unwrap();
-    assert_eq!(first.value().value, second.value().value);
-    assert_ne!(first.revision(), second.revision());
-}
-
-#[test]
-fn layer_order_changes_revision_and_effective_value() {
+fn layer_order_changes_effective_value_and_provenance() {
     #[derive(Debug, Deserialize)]
     struct ValueConfig {
         value: u32,
@@ -145,7 +122,8 @@ fn layer_order_changes_revision_and_effective_value() {
 
     assert_eq!(first.value().value, 2);
     assert_eq!(reversed.value().value, 1);
-    assert_ne!(first.revision(), reversed.revision());
+    assert_eq!(first.layers(), &[layer("one"), layer("two")]);
+    assert_eq!(reversed.layers(), &[layer("two"), layer("one")]);
 }
 
 #[test]
@@ -167,4 +145,32 @@ fn invalid_layer_and_resolution_have_distinct_stable_codes() {
 fn empty_layer_id_is_rejected_with_stable_identity() {
     let error = ConfigLayerId::new(" ").unwrap_err();
     assert_eq!(error.code().as_str(), "VAL-CONFIG-001");
+}
+
+#[test]
+fn toml_1_1_and_strict_typed_resolution_are_preserved() {
+    #[derive(Debug, Deserialize)]
+    struct Settings {
+        port: u32,
+    }
+    let settings = ConfigLayers::new()
+        .merge_toml(layer("valid"), "port = 42")
+        .unwrap()
+        .resolve::<Settings>()
+        .unwrap();
+    assert_eq!(settings.value().port, 42);
+    for source in ["port = '42'", "port = true", "port = 4.2"] {
+        let error = ConfigLayers::new()
+            .merge_toml(layer("invalid type"), source)
+            .unwrap()
+            .resolve::<Settings>()
+            .unwrap_err();
+        assert_eq!(error.code().as_str(), "CFG-CONFIG-002");
+    }
+    let table = ConfigLayers::new()
+        .merge_toml(layer("toml 1.1"), "a = {\n  x = 1,\n  y = 2,\n}")
+        .unwrap()
+        .resolve::<Table>()
+        .unwrap();
+    assert_eq!(table.value()["a"]["y"].as_integer(), Some(2));
 }

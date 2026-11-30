@@ -90,6 +90,7 @@ proc-macro2, quote and syn dependencies.
 
 | Dependency | Role | Boundary |
 | --- | --- | --- |
+| `tempfile 3.27.0` | isolated temporary test directories | native-host and smoke dev-dependencies only |
 | `thiserror 2.0.21` | standard Error/Display derives | selected capability implementations |
 | `cap-std 4.0.3` | capability-relative filesystem implementation | `audiacore-host-native` only |
 | `cap-fs-ext 4.0.3` | Unix nonblocking capability-relative open | Unix native host only |
@@ -141,8 +142,35 @@ Reopen this policy only if a later AudiaCore production consumer itself requires
   without a custom locking subsystem.
 - Retain the current capability-relative atomic write implementation and
   restricted staging guarantees; do not replace it solely to adopt another
-  library. Figment/config-rs and the need for exact-input fingerprints are
-  bootstrap qualification questions, not new dependencies in this slice.
+  library. Remove unused configuration fingerprints rather than maintain a
+  custom hash. Figment/config-rs remain bootstrap qualification candidates.
+
+### Standard implementation qualification (November 2026)
+
+- Use [tempfile 3.27.0](https://docs.rs/tempfile/3.27.0/tempfile/) directly for
+  temporary directories in native-host and cross-crate smoke tests. Remove both
+  duplicated allocation/cleanup helpers. The dependency is test-only and does
+  not change production capability-relative staging. The locked graph adds
+  tempfile, fastrand, getrandom and target-specific r-efi.
+- Reuse yaml_serde's Mapping duplicate-key validation and typed Value
+  deserialization; remove the custom Serde visitor. Non-string catalogue
+  scalars now fail instead of being coerced. Type/schema diagnostics from
+  from_value may lack original line/column locations; source provenance and
+  stable catalogue error variants are retained.
+- Keep error code/category validation dependency-free and share one prefix
+  mapping. Use the admitted thiserror derive for contextual native I/O errors,
+  retaining original OS errors in the source chain.
+- Configuration compatibility proof (isolated native Rust consumer):
+  Figment 0.10.19 and config-rs 0.15.27 matched recursive table merge, array
+  replacement, scalar/table replacement and mixed arrays. Figment's TOML
+  provider uses TOML 0.8 and rejected TOML 1.1 multiline inline tables and
+  escape syntax. Its already-parsed provider still changed date/time value
+  representation. config-rs accepted TOML 1.1 but coerced string, boolean and
+  floating-point inputs into integers where current typed TOML rejects
+  them. Neither is a drop-in production replacement. Retain the small merge
+  over the admitted TOML/Serde types; consider source acquisition separately
+  at bootstrap. No candidate dependency or proof code is retained in the
+  workspace. This is a targeted native comparison, not full qualification.
 
 ## Deferred candidates
 

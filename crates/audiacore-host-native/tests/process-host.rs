@@ -4,9 +4,6 @@ use audiacore_sensitive::Sensitive;
 use std::{ffi::OsString, thread, time::Duration};
 use std::{fs, io::Read, path::PathBuf};
 
-mod common;
-use common::TempRoot;
-
 const PROBE_MODE: &str = "AUDIACORE_NATIVE_PROCESS_PROBE";
 const PROBE_VALUE: &str = "AUDIACORE_NATIVE_PROCESS_VALUE";
 
@@ -69,7 +66,7 @@ fn unauthorized_program_is_rejected_before_spawn() {
 
 #[test]
 fn non_directory_working_directory_is_rejected_before_spawn() {
-    let root = TempRoot::new().unwrap();
+    let root = tempfile::tempdir().unwrap();
     let path = root.path().join("not-directory");
     fs::write(&path, b"not a directory").unwrap();
     let request = ProcessRequest::new(self_program())

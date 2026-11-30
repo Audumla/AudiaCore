@@ -3,9 +3,6 @@ use serde::de::DeserializeOwned;
 use std::fmt;
 use toml::{Table, Value};
 
-const FNV_OFFSET_BASIS: u64 = 0xcbf29ce484222325;
-const FNV_PRIME: u64 = 0x00000100000001b3;
-
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ConfigLayerId(String);
 
@@ -29,25 +26,9 @@ impl fmt::Display for ConfigLayerId {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct ConfigRevision(u64);
-
-impl ConfigRevision {
-    pub const fn as_u64(self) -> u64 {
-        self.0
-    }
-}
-
-impl fmt::Display for ConfigRevision {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:016x}", self.0)
-    }
-}
-
 #[derive(Clone, PartialEq, Eq)]
 pub struct ResolvedConfig<T> {
     value: T,
-    revision: ConfigRevision,
     layers: Vec<ConfigLayerId>,
 }
 
@@ -64,10 +45,6 @@ impl<T> ResolvedConfig<T> {
         &self.value
     }
 
-    pub const fn revision(&self) -> ConfigRevision {
-        self.revision
-    }
-
     pub fn layers(&self) -> &[ConfigLayerId] {
         &self.layers
     }
@@ -76,7 +53,6 @@ impl<T> ResolvedConfig<T> {
 #[derive(Clone)]
 pub struct ConfigLayers {
     merged: Table,
-    revision_state: u64,
     layers: Vec<ConfigLayerId>,
 }
 
@@ -98,7 +74,6 @@ impl ConfigLayers {
     pub fn new() -> Self {
         Self {
             merged: Table::new(),
-            revision_state: FNV_OFFSET_BASIS,
             layers: Vec::new(),
         }
     }
@@ -112,8 +87,6 @@ impl ConfigLayers {
             })?;
 
         merge_table(&mut self.merged, parsed);
-        self.revision_state = hash_part(self.revision_state, id.as_str().as_bytes());
-        self.revision_state = hash_part(self.revision_state, source.as_bytes());
         self.layers.push(id);
         Ok(self)
     }
@@ -127,7 +100,6 @@ impl ConfigLayers {
 
         Ok(ResolvedConfig {
             value,
-            revision: ConfigRevision(self.revision_state),
             layers: self.layers,
         })
     }
@@ -147,18 +119,4 @@ fn merge_table(base: &mut Table, incoming: Table) {
             }
         }
     }
-}
-
-fn hash_part(mut state: u64, bytes: &[u8]) -> u64 {
-    for byte in (bytes.len() as u64).to_le_bytes() {
-        state = fnv_byte(state, byte);
-    }
-    for &byte in bytes {
-        state = fnv_byte(state, byte);
-    }
-    state
-}
-
-const fn fnv_byte(state: u64, byte: u8) -> u64 {
-    (state ^ byte as u64).wrapping_mul(FNV_PRIME)
 }

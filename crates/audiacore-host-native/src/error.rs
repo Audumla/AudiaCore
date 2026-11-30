@@ -45,3 +45,11 @@ pub enum NativeProcessError {
     #[error("cannot terminate process {pid}")]
     Kill { pid: u32, source: io::Error },
 }
+
+#[derive(Debug, thiserror::Error)]
+#[error("{operation} {path:?}: {source}")]
+pub(super) struct FileOperationError {
+    pub(super) operation: &'static str,
+    pub(super) path: PathBuf,
+    pub(super) source: io::Error,
+}

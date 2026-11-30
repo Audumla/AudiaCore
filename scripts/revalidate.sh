@@ -174,7 +174,7 @@ assert_no_match 'set_global_default|\.try_init\(|\.init\(' \
 config_src="crates/audiacore-config/src"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|reqwest|audiacore-(core|host)|Policy|from_env|from_file|read_to_string' \
   "config acquired source effects/policy/upward semantics" crates/audiacore-config/src
-for symbol in ConfigLayerId ConfigRevision 'ResolvedConfig<T>' ConfigLayers; do
+for symbol in ConfigLayerId 'ResolvedConfig<T>' ConfigLayers; do
   grep -RFq "$symbol" "$config_src" || fail "config missing $symbol"
 done
 grep -RFq 'pub fn merge_toml' "$config_src" || fail "in-memory TOML merge missing"

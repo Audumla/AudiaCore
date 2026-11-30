@@ -58,3 +58,23 @@ fn short_valid_component_and_prefix_are_accepted() {
         ErrorCategory::Timeout
     );
 }
+
+#[test]
+fn all_valid_prefixes_share_constructor_and_category_rules() {
+    for (code, category) in [
+        (ErrorCode::new("VAL-A-001"), ErrorCategory::Validation),
+        (ErrorCode::new("CON-A-001"), ErrorCategory::Constraint),
+        (ErrorCode::new("RES-A-001"), ErrorCategory::Resource),
+        (ErrorCode::new("IO-A-001"), ErrorCategory::Io),
+        (ErrorCode::new("NET-A-001"), ErrorCategory::Network),
+        (ErrorCode::new("TO-A-001"), ErrorCategory::Timeout),
+        (ErrorCode::new("EXT-A-001"), ErrorCategory::External),
+        (ErrorCode::new("CFG-A-001"), ErrorCategory::Configuration),
+        (ErrorCode::new("VER-A-001"), ErrorCategory::Version),
+        (ErrorCode::new("INT-A-001"), ErrorCategory::Internal),
+        (ErrorCode::new("UNS-A-001"), ErrorCategory::Unsupported),
+    ] {
+        assert!(ErrorCode::is_valid(code.as_str()));
+        assert_eq!(code.category(), category);
+    }
+}

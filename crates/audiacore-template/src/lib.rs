@@ -62,10 +62,6 @@ impl Template {
         Ok(Self { parts })
     }
 
-    pub fn has_placeholders(&self) -> bool {
-        self.parts.iter().any(|part| matches!(part, Part::Slot(_)))
-    }
-
     pub fn render(
         &self,
         context: &TemplateContext<String, TemplateValue>,

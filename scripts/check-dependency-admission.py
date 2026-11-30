@@ -72,11 +72,11 @@ NORMAL = {
 }
 DEV = {
     "audiacore-config": "serde",
-    "audiacore-host-native": "audiacore-sensitive",
+    "audiacore-host-native": "audiacore-sensitive tempfile",
     "audiacore-logging": "audiacore-sensitive",
     "audiacore-smoke-tests": (
         "audiacore-core audiacore-errors audiacore-events audiacore-host "
-        "audiacore-host-native audiacore-logging audiacore-managed-content tracing"
+        "audiacore-host-native audiacore-logging audiacore-managed-content tracing tempfile"
     ),
 }
 

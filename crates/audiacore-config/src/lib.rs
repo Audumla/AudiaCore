@@ -8,4 +8,4 @@ mod error;
 mod layers;
 
 pub use error::ConfigError;
-pub use layers::{ConfigLayerId, ConfigLayers, ConfigRevision, ResolvedConfig};
+pub use layers::{ConfigLayerId, ConfigLayers, ResolvedConfig};

@@ -12,6 +12,7 @@ audiacore-host = { path = "../audiacore-host" }
 cap-std = { workspace = true }
 
 [dev-dependencies]
+tempfile = { workspace = true }
 audiacore-sensitive = { path = "../audiacore-sensitive" }
 
 [target.'cfg(unix)'.dependencies]
