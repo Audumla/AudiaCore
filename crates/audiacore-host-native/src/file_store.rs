@@ -6,6 +6,8 @@ use std::{
 };
 
 use cap_std::fs::{Dir, File, OpenOptions};
+#[cfg(unix)]
+use cap_std::fs::{OpenOptionsExt, Permissions, PermissionsExt};
 
 static TEMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 const TEMP_CREATE_ATTEMPTS: usize = 32;
@@ -37,6 +39,8 @@ fn create_temporary_file(dir: &Dir, path: &Path) -> io::Result<(PathBuf, File)> 
         let temp = next_temporary_path(path)?;
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
+        #[cfg(unix)]
+        options.mode(0o600);
         match dir.open_with(&temp, &options) {
             Ok(file) => return Ok((temp, file)),
             Err(source) if source.kind() == io::ErrorKind::AlreadyExists => continue,
@@ -108,10 +112,30 @@ fn sync_parent_directory(dir: &Dir, path: &Path) -> io::Result<()> {
 }
 
 pub(super) fn write_atomic(dir: &Dir, path: &Path, bytes: &[u8]) -> io::Result<()> {
+    // Preserve ordinary Unix access bits, never copy set-ID bits to a new inode.
+    #[cfg(unix)]
+    let permissions = match dir.symlink_metadata(path) {
+        Ok(metadata) if metadata.is_file() => Some(Permissions::from_mode(
+            metadata.permissions().mode() & 0o777,
+        )),
+        Ok(_) => {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "not a regular file",
+            ));
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error),
+    };
     let (temp, mut file) = create_temporary_file(dir, path)?;
     let mut guard = TempGuard::new(dir, temp.clone());
     file.write_all(bytes)
         .map_err(|source| io_error("write temporary file", &temp, source))?;
+    #[cfg(unix)]
+    if let Some(permissions) = permissions {
+        file.set_permissions(permissions)
+            .map_err(|source| io_error("preserve destination permissions", &temp, source))?;
+    }
     file.sync_all()
         .map_err(|source| io_error("sync temporary file", &temp, source))?;
     drop(file);
@@ -158,6 +182,28 @@ mod tests {
         write_atomic(&dir, path, b"two").unwrap();
         assert_eq!(fs::read(root.join(path)).unwrap(), b"two");
 
+        drop(dir);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_write_uses_private_creation_and_preserves_access_bits() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let _guard = TEST_LOCK.lock().unwrap();
+        let root = test_root("permissions");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let dir = open_root(&root);
+        let path = Path::new("private.toml");
+        write_atomic(&dir, path, b"new").unwrap();
+        let mode = || fs::metadata(root.join(path)).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode() & 0o077, 0);
+        for expected in [0o600, 0o640, 0o644] {
+            fs::set_permissions(root.join(path), fs::Permissions::from_mode(expected)).unwrap();
+            write_atomic(&dir, path, b"replacement").unwrap();
+            assert_eq!(mode(), expected);
+        }
         drop(dir);
         fs::remove_dir_all(root).unwrap();
     }

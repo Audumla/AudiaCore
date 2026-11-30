@@ -1,3 +1,9 @@
 IO-MCONTENT-001:
   message: "Managed Content host operation failed."
   resolution: "Inspect the underlying host error and verify the target authority and storage state."
+CON-MCONTENT-001:
+  message: "Managed Content observed state has changed."
+  resolution: "Observe the current state again and compute a new plan."
+CON-MCONTENT-002:
+  message: "Managed Content read and write roots differ."
+  resolution: "Supply explicitly authorised read and write scopes with the same root."

@@ -108,9 +108,10 @@ The following are currently accepted as belonging in AudiaCore:
 | deterministic workflow primitives | `audiacore-workflow` |
 | deterministic time/timer primitives | `audiacore-time` |
 | generic Managed Content capability | `audiacore-managed-content` |
+| application-edge structured logging and tracing | `audiacore-logging` |
 | repository-level cross-capability validation | `tests/smoke` |
 
-Logging/tracing/diagnostics, configuration source acquisition, broader messaging delivery semantics, observation, and durable execution remain expected AudiaCore capabilities whose exact contracts must be earned by real application use.
+Richer diagnostics and distributed telemetry, configuration source acquisition, broader messaging delivery semantics, observation, and durable execution remain expected AudiaCore capabilities whose exact contracts must be earned by real application use.
 
 ## Composition model
 

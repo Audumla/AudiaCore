@@ -240,7 +240,15 @@ impl<'a, E> EventPage<'a, E> {
     }
 }
 
-#[derive(Debug, Clone)]
+/// A mutable stream has a single writer. Copy individual envelopes for snapshots,
+/// not the sequence allocator. Callers own uniqueness of stream and event IDs.
+///
+/// ```compile_fail
+/// use audiacore_events::{EventStream, EventStreamId, EventPolicy};
+/// let stream = EventStream::<()>::new(EventStreamId::new("stream").unwrap(), EventPolicy::unbounded());
+/// let fork = stream.clone();
+/// ```
+#[derive(Debug)]
 pub struct EventStream<E> {
     stream_id: EventStreamId,
     events: VecDeque<EventEnvelope<E>>,

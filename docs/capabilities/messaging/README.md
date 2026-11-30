@@ -13,3 +13,8 @@ AudiaCore must have **one canonical message/delivery model**, rather than a seco
 An in-process default may live in this repository as an **optional crate**. External implementations are obtained through Cargo and explicitly wired by application bootstrap. No automatic runtime implementation override is implied.
 
 Detailed research, decisions, and open questions: [active messaging research ledger](work/standards-and-queue.md). Global ownership decisions: [core capabilities](../../architecture/core-capabilities.md).
+
+A writable EventStream is not Clone: duplicating its sequence allocator would
+fork a stream identity. Copy individual envelopes for read-only snapshots. Callers
+still own uniqueness of stream and event identifiers across separately constructed
+streams; cross-process identity and delivery enforcement are not implemented.

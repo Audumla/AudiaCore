@@ -55,7 +55,6 @@ impl fmt::Display for ConfigRevision {
     }
 }
 
-#[derive(Debug)]
 pub enum ConfigError {
     EmptyLayerId,
     InvalidLayer {
@@ -65,6 +64,23 @@ pub enum ConfigError {
     ResolutionFailed {
         source: toml::de::Error,
     },
+}
+
+impl fmt::Debug for ConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // Parser diagnostics can contain the original source. Keep them out of
+        // default Debug; callers can explicitly inspect Error::source.
+        match self {
+            Self::EmptyLayerId => f.write_str("EmptyLayerId"),
+            Self::InvalidLayer { layer, .. } => f
+                .debug_struct("InvalidLayer")
+                .field("layer", layer)
+                .finish_non_exhaustive(),
+            Self::ResolutionFailed { .. } => {
+                f.debug_struct("ResolutionFailed").finish_non_exhaustive()
+            }
+        }
+    }
 }
 
 impl CodedError for ConfigError {
@@ -98,11 +114,19 @@ impl Error for ConfigError {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ResolvedConfig<T> {
     value: T,
     revision: ConfigRevision,
     layers: Vec<ConfigLayerId>,
+}
+
+impl<T> fmt::Debug for ResolvedConfig<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ResolvedConfig")
+            .field("layers", &self.layers)
+            .finish_non_exhaustive()
+    }
 }
 
 impl<T> ResolvedConfig<T> {
@@ -119,11 +143,19 @@ impl<T> ResolvedConfig<T> {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct ConfigLayers {
     merged: Table,
     revision_state: u64,
     layers: Vec<ConfigLayerId>,
+}
+
+impl fmt::Debug for ConfigLayers {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ConfigLayers")
+            .field("layers", &self.layers)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Default for ConfigLayers {
@@ -204,6 +236,29 @@ const fn fnv_byte(state: u64, byte: u8) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_diagnostics_do_not_render_configuration_values() {
+        let secret = "synthetic-private-token";
+        let source = format!("token = \"{secret}\"");
+        let layers = ConfigLayers::new()
+            .merge_toml(ConfigLayerId::new("test").unwrap(), &source)
+            .unwrap();
+        assert!(!format!("{layers:?}").contains(secret));
+        let resolved = layers.resolve::<Table>().unwrap();
+        assert!(!format!("{resolved:?}").contains(secret));
+        let invalid = format!("token = \"{secret}");
+        let error = ConfigLayers::new()
+            .merge_toml(ConfigLayerId::new("test").unwrap(), &invalid)
+            .unwrap_err();
+        assert!(!format!("{error:?} {error}").contains(secret));
+        let error = ConfigLayers::new()
+            .merge_toml(ConfigLayerId::new("test").unwrap(), &source)
+            .unwrap()
+            .resolve::<u32>()
+            .unwrap_err();
+        assert!(!format!("{error:?} {error}").contains(secret));
+    }
     use serde::Deserialize;
 
     #[derive(Debug, Deserialize, PartialEq, Eq)]

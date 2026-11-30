@@ -81,7 +81,12 @@ fn foundation_composes_across_crates() -> Result<(), Box<dyn Error>> {
         assert_eq!(observed, None);
 
         let create = plan(&composition.target, &observed, &desired);
-        let first = apply(&composition.host, &composition.write_authority, &create)?;
+        let first = apply(
+            &composition.host,
+            &composition.read_authority,
+            &composition.write_authority,
+            &create,
+        )?;
         assert_eq!(first, ManagedContentApplyResult::Created);
 
         let first_sequence = composition.events.append(
@@ -100,7 +105,12 @@ fn foundation_composes_across_crates() -> Result<(), Box<dyn Error>> {
         assert_eq!(observed, desired);
 
         let noop = plan(&composition.target, &observed, &desired);
-        let second = apply(&composition.host, &composition.write_authority, &noop)?;
+        let second = apply(
+            &composition.host,
+            &composition.read_authority,
+            &composition.write_authority,
+            &noop,
+        )?;
         assert_eq!(second, ManagedContentApplyResult::Noop);
 
         let second_sequence = composition.events.append(
@@ -134,5 +144,22 @@ fn foundation_composes_across_crates() -> Result<(), Box<dyn Error>> {
         ]
     );
 
+    Ok(())
+}
+
+#[test]
+fn native_stale_create_preserves_external_content() -> Result<(), Box<dyn Error>> {
+    use audiacore_errors::CodedError;
+    let root = TempRoot::new()?;
+    let host = NativeFileHost;
+    let reader = FileReadAuthority::new(root.path())?;
+    let writer = FileWriteAuthority::new(root.path())?;
+    let target = ManagedContentTarget::new("state.bin");
+    let observed = observe(&host, &reader, &target)?;
+    let planned = plan(&target, &observed, &Some(b"desired".to_vec()));
+    fs::write(root.path().join("state.bin"), b"external")?;
+    let error = apply(&host, &reader, &writer, &planned).unwrap_err();
+    assert_eq!(error.code().as_str(), "CON-MCONTENT-001");
+    assert_eq!(fs::read(root.path().join("state.bin"))?, b"external");
     Ok(())
 }

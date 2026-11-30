@@ -15,6 +15,43 @@ Controls:
 - `deny.toml` plus SHA-pinned `cargo-deny` gates advisories, licenses, and sources;
 - accepted GitHub Actions use immutable SHAs.
 
+## Reuse-first admission
+
+For new reusable implementation work, check the standard library, existing admitted crates,
+and maintained alternatives before writing infrastructure. Use the
+[Rust API Guidelines](https://rust-lang.github.io/api-guidelines/) for public API conventions.
+Evaluate whether adopting a library actually removes custom code and preserves required
+capability, platform and security boundaries. Minimize total maintenance cost rather than
+dependency count alone. Do not add wrappers that merely rename a library API.
+
+### Foundation hardening decision (November 2026)
+
+- Keep [cap-std](https://docs.rs/cap-std/4.0.3/cap_std/) for directory-relative I/O:
+  creation mode and handle-based permission setting are already supported.
+  [cap-tempfile](https://docs.rs/cap-tempfile/4.0.3/cap_tempfile/struct.TempFile.html)
+  defaults to ordinary file creation permissions, not private named staging files;
+  [cap-std-ext](https://docs.rs/cap-std-ext/latest/cap_std_ext/dirext/trait.CapStdExtDirExt.html)
+  has atomic replacement but does not solve full metadata/ACL preservation.
+  Retain the small existing create-new/rename/sync routine for this cross-platform
+  slice rather than introduce another dependency without a secure-creation proof.
+- Reuse [Child::wait](https://doc.rust-lang.org/std/process/struct.Child.html#method.wait)
+  by leaving untransferred pipes with Child. Tokio process support is a candidate
+  when a real asynchronous execution consumer exists.
+- Keep Sensitive<T> as an explicit redaction marker, not a zeroizing secret store.
+  [secrecy](https://docs.rs/secrecy/latest/secrecy/) is a candidate for owned credential
+  storage; it does not redact intermediate TOML or arbitrary parser diagnostics.
+- Keep explicit typed config resolution for now. Compare
+  [Figment](https://docs.rs/figment/latest/figment/) and config-rs against the actual
+  bootstrap acquisition, provenance, precedence and secret requirements before
+  implementing additional source/merge infrastructure.
+- Use Rust ownership for the event sequence allocator; borrow conditional-write
+  semantics from [HTTP If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match)
+  without assuming that a separate filesystem read/write is atomic.
+- Retain tracing and emit correlation identity directly on coded failure events;
+  filtered spans do not supply required event fields.
+
+No third-party dependency or architectural layer is added by these changes.
+
 ## Current direct dependencies
 
 | Dependency | Role | Boundary |
