@@ -17,12 +17,15 @@ Controls:
 
 ## Reuse-first admission
 
-For new reusable implementation work, check the standard library, existing admitted crates,
-and maintained alternatives before writing infrastructure. Use the
-[Rust API Guidelines](https://rust-lang.github.io/api-guidelines/) for public API conventions.
-Evaluate whether adopting a library actually removes custom code and preserves required
-capability, platform and security boundaries. Minimize total maintenance cost rather than
-dependency count alone. Do not add wrappers that merely rename a library API.
+Prefer existing standard-library functionality, admitted crates, and suitable maintained
+libraries over custom implementations. Compare them against the concrete requirement
+and select the simplest sufficient option; minimize total maintenance, not dependency
+count. Use library APIs directly wherever possible. Add an AudiaCore contract only
+where shared semantics, authority or interchangeable implementations require one.
+Keep underlying implementation mechanisms private; do not wrap an API just to rename
+it or maintain parallel implementations. Record why custom code is necessary when
+no suitable library meets the capability, security and platform guarantees. Follow
+the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/).
 
 ### Foundation hardening decision (November 2026)
 

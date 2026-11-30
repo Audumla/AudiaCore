@@ -22,4 +22,7 @@ ConfigError Debug/Display omit raw parser diagnostics. Layer IDs are diagnostic
 metadata and must not contain secrets. Explicit access to values or Error::source
 can expose plaintext, so callers must not indiscriminately log error chains or
 resolved values. The revision is an input fingerprint, not a cryptographic digest
-or authorization token. Sensitive<T> is a redaction marker, not memory zeroization.
+or authorization token. Fingerprints derived from secret-bearing inputs may
+permit guessing low-entropy values; do not publish them as safe diagnostic or
+public metadata. Credential resolution is deferred to bootstrap. Sensitive<T>
+is a redaction marker, not memory zeroization.
