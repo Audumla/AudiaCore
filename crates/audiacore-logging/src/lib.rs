@@ -28,8 +28,16 @@ pub fn execution_span(application: &ApplicationId, execution: &ExecutionContext)
 
 /// Report a typed error without interpolating its raw diagnostic text.
 /// The operation identifier is caller-owned and should not contain secrets.
-pub fn log_coded_failure<E: CodedError + ?Sized>(operation: &'static str, source: &E) {
+pub fn log_coded_failure<E: CodedError + ?Sized>(
+    application: &ApplicationId,
+    execution: &ExecutionContext,
+    operation: &'static str,
+    source: &E,
+) {
     error!(
+        application_id = %application,
+        execution_id = %execution.execution_id(),
+        correlation_id = %execution.correlation_id(),
         operation,
         error_code = source.code().as_str(),
         error_category = source.category().as_str(),
@@ -115,7 +123,7 @@ mod tests {
             let _entered = span.enter();
             tracing::info!(result = "Created", "managed content applied");
             tracing::info!(token = ?secret, "secret was redacted");
-            log_coded_failure("managed_content.apply", &ExampleFailure);
+            log_coded_failure(&app, &execution, "managed_content.apply", &ExampleFailure);
         });
 
         let log = String::from_utf8(captured.lock().unwrap().clone()).unwrap();
@@ -145,11 +153,21 @@ mod tests {
         let subscriber = subscriber_with_writer(LevelFilter::WARN, move || Capture(sink.clone()));
         tracing::subscriber::with_default(subscriber, || {
             tracing::debug!("should not appear");
-            log_coded_failure("test.failed", &ExampleFailure);
+            let app = ApplicationId::new("warn-app").unwrap();
+            let execution = ExecutionContext::new(
+                ExecutionId::new("warn-execution").unwrap(),
+                CorrelationId::new("warn-correlation").unwrap(),
+            );
+            let span = execution_span(&app, &execution);
+            let _entered = span.enter();
+            log_coded_failure(&app, &execution, "test.failed", &ExampleFailure);
         });
 
         let log = String::from_utf8(captured.lock().unwrap().clone()).unwrap();
         assert!(!log.contains("should not appear"));
         assert!(log.contains("operation failed"));
+        assert!(log.contains("application_id=warn-app"));
+        assert!(log.contains("execution_id=warn-execution"));
+        assert!(log.contains("correlation_id=warn-correlation"));
     }
 }

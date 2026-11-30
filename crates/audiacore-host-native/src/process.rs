@@ -3,7 +3,7 @@ use std::{
     fmt, fs,
     io::{self, Read, Write},
     path::{Path, PathBuf},
-    process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, ExitStatus, Stdio},
+    process::{Child, Command, ExitStatus, Stdio},
 };
 
 use audiacore_host::{
@@ -114,22 +114,11 @@ fn process_exit(status: ExitStatus) -> ProcessExit {
 
 pub struct NativeProcess {
     child: Child,
-    stdin: Option<ChildStdin>,
-    stdout: Option<ChildStdout>,
-    stderr: Option<ChildStderr>,
 }
 
 impl NativeProcess {
-    fn from_child(mut child: Child) -> Self {
-        let stdin = child.stdin.take();
-        let stdout = child.stdout.take();
-        let stderr = child.stderr.take();
-        Self {
-            child,
-            stdin,
-            stdout,
-            stderr,
-        }
+    fn from_child(child: Child) -> Self {
+        Self { child }
     }
 }
 
@@ -141,19 +130,22 @@ impl ProcessChild for NativeProcess {
     }
 
     fn take_stdin(&mut self) -> Option<Box<dyn Write + Send>> {
-        self.stdin
+        self.child
+            .stdin
             .take()
             .map(|stdin| Box::new(stdin) as Box<dyn Write + Send>)
     }
 
     fn take_stdout(&mut self) -> Option<Box<dyn Read + Send>> {
-        self.stdout
+        self.child
+            .stdout
             .take()
             .map(|stdout| Box::new(stdout) as Box<dyn Read + Send>)
     }
 
     fn take_stderr(&mut self) -> Option<Box<dyn Read + Send>> {
-        self.stderr
+        self.child
+            .stderr
             .take()
             .map(|stderr| Box::new(stderr) as Box<dyn Read + Send>)
     }
@@ -280,6 +272,10 @@ mod tests {
                     std::env::var_os("PATH").is_some()
                 );
             }
+            "eof" => {
+                let mut input = Vec::new();
+                std::io::stdin().read_to_end(&mut input).unwrap();
+            }
             "sleep" => thread::sleep(Duration::from_secs(30)),
             other => panic!("unknown native process probe mode: {other}"),
         }
@@ -343,6 +339,20 @@ mod tests {
         assert!(exit.success(), "probe failed with output: {output}");
         assert!(output.contains("AUDIACORE_PROBE_VALUE=explicit-value"));
         assert!(output.contains("AUDIACORE_PROBE_PATH_PRESENT=false"));
+    }
+
+    #[test]
+    fn wait_closes_owned_stdin() {
+        let request = probe_request("eof")
+            .stdin(ProcessStdio::Pipe)
+            .stdout(ProcessStdio::Null)
+            .stderr(ProcessStdio::Null);
+        let mut child = NativeProcessHost.spawn(&self_authority(), request).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        thread::spawn(move || {
+            tx.send(child.wait().unwrap().success()).unwrap();
+        });
+        assert!(rx.recv_timeout(Duration::from_secs(10)).unwrap());
     }
 
     #[test]

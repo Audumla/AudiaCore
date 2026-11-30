@@ -20,10 +20,10 @@ let _entered = span.enter();
 tracing::info!(result = "Created", "managed content applied");
 
 // When a typed failure implements CodedError:
-log_coded_failure("managed_content.apply", &failure);
+log_coded_failure(app.id(), &execution_context, "managed_content.apply", &failure);
 ```
 
-The execution span records `application_id`, `execution_id` and `correlation_id`; a coded failure emits `error_code`, `error_category`, and an operation key. Raw `Display` / `Debug` error text is **not** automatically logged by `log_coded_failure()`. This keeps stable machine-readable errors separate from potentially sensitive diagnostics.
+The execution span records `application_id`, `execution_id` and `correlation_id`; a coded failure emits the same three identity fields explicitly, plus `error_code`, `error_category`, and an operation key. This preserves correlation even when INFO spans are disabled by WARN/ERROR filtering. Raw `Display` / `Debug` error text is **not** automatically logged by `log_coded_failure()`. This keeps stable machine-readable errors separate from potentially sensitive diagnostics.
 
 Use `subscriber_with_writer(level, writer)` to route formatted events to a caller-supplied writer, such as a test capture or an application-owned output handler. `stderr_subscriber()` provides the simple default. Other `tracing`-compatible subscribers or exporters can replace the standard subscriber without changing the application spans.
 

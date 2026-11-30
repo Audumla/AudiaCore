@@ -24,6 +24,7 @@ Canonical records:
 - Package lifecycle and runtime loading are separate higher concerns; do not fold them into composition by default.
 - First-party and external implementations must use the same typed capability/component seam after resolution.
 - Do not add service locators, generic managers, global registries, ambient context, universal component lifecycle traits, or plugin frameworks without concrete multi-consumer evidence.
+- Prefer standard-library and already-admitted APIs; compare maintained alternatives before adding custom infrastructure. Minimize total maintenance, not dependency count. Record why a new implementation or dependency is necessary.
 - Direct third-party dependencies are admitted once at the workspace root and must be maintained, proportionate, platform-compatible, and correctly layered.
 - Git history is the archive. Remove obsolete proving code, compatibility aliases, old terminology, generated artifacts, and duplicate instructions from the active tree.
 

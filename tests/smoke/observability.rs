@@ -73,16 +73,16 @@ fn logging_wraps_real_managed_content_effects_with_correlated_evidence()
 
         let before = observe(app.composition(), &reader, &target)?;
         let planned = plan(&target, &before, &Some(b"desired".to_vec()));
-        let result = apply(app.composition(), &writer, &planned)?;
+        let result = apply(app.composition(), &reader, &writer, &planned)?;
         assert_eq!(result, ManagedContentApplyResult::Created);
         tracing::info!(operation = "managed_content.apply", result = ?result, "operation completed");
 
         // A path outside the delegated root must fail without revealing native error text.
         let denied = ManagedContentTarget::new(root.0.join("..").join("denied.bin"));
         let impossible = plan(&denied, &None, &Some(b"secret-data".to_vec()));
-        let failure = apply(app.composition(), &writer, &impossible).unwrap_err();
+        let failure = apply(app.composition(), &reader, &writer, &impossible).unwrap_err();
         assert_eq!(failure.code().as_str(), "IO-MCONTENT-001");
-        log_coded_failure("managed_content.apply", &failure);
+        log_coded_failure(app.id(), &execution, "managed_content.apply", &failure);
         Ok(())
     })?;
 

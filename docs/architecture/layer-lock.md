@@ -46,7 +46,7 @@ observed optional bytes + desired optional bytes
         -> explicit file authority
 ```
 
-Partial/structured ownership, contribution identity, prune/restore, multi-resource coordination, verification, compensation, and receipts remain higher slices. Target naming does not imply those semantics already exist.
+Apply rechecks observed bytes against the plan using separate matching read/write scopes and rejects stale observations; this does not provide atomic compare-and-swap or multi-writer guarantees. Partial/structured ownership, contribution identity, prune/restore, multi-resource coordination, verification, compensation, and receipts remain higher slices. Target naming does not imply those semantics already exist.
 
 ## Error contract
 

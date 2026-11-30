@@ -16,3 +16,10 @@ let resolved = ConfigLayers::new()
 `MySettings` is a caller-defined `serde::Deserialize` type. Inspect `resolved.value()`, `resolved.revision()`, and `resolved.layers()`.
 
 **Not yet implemented:** reading files/environment/CLI/network, source watching, application-specific configuration policy. These are core-platform concerns to be earned at the acquisition/bootstrap edge, not already provided by this crate.
+
+Default Debug of ConfigLayers and ResolvedConfig omits values and revision hashes;
+ConfigError Debug/Display omit raw parser diagnostics. Layer IDs are diagnostic
+metadata and must not contain secrets. Explicit access to values or Error::source
+can expose plaintext, so callers must not indiscriminately log error chains or
+resolved values. The revision is an input fingerprint, not a cryptographic digest
+or authorization token. Sensitive<T> is a redaction marker, not memory zeroization.

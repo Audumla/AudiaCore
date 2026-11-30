@@ -358,6 +358,9 @@ pub trait ProcessChild: Send {
     fn take_stdout(&mut self) -> Option<Box<dyn Read + Send>>;
     fn take_stderr(&mut self) -> Option<Box<dyn Read + Send>>;
     fn try_wait(&mut self) -> Result<Option<ProcessExit>, Self::Error>;
+    /// Close stdin still owned by this child and wait for exit.
+    /// Transferred stdin is the caller's responsibility; drain piped output
+    /// concurrently when it may fill an OS pipe buffer.
     fn wait(&mut self) -> Result<ProcessExit, Self::Error>;
     fn kill(&mut self) -> Result<(), Self::Error>;
 
