@@ -18,3 +18,7 @@ A writable EventStream is not Clone: duplicating its sequence allocator would
 fork a stream identity. Copy individual envelopes for read-only snapshots. Callers
 still own uniqueness of stream and event identifiers across separately constructed
 streams; cross-process identity and delivery enforcement are not implemented.
+
+A bounded retention limit is a maximum retained event count, not an upfront
+allocation. Storage grows as events arrive; eviction occurs before insertion
+when the limit is reached. This is not a byte budget or delivery backpressure.

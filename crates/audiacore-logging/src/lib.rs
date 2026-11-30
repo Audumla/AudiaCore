@@ -34,13 +34,14 @@ pub fn log_coded_failure<E: CodedError + ?Sized>(
     operation: &'static str,
     source: &E,
 ) {
+    let code = source.code();
     error!(
         application_id = %application,
         execution_id = %execution.execution_id(),
         correlation_id = %execution.correlation_id(),
         operation,
-        error_code = source.code().as_str(),
-        error_category = source.category().as_str(),
+        error_code = code.as_str(),
+        error_category = code.category().as_str(),
         "operation failed"
     );
 }

@@ -57,6 +57,8 @@ pub enum ProcessStdio {
 ///
 /// Environment values are sensitive by construction. Ambient environment
 /// inheritance is disabled by default and must be explicitly requested.
+/// Debug output omits argument and environment values; callers must still
+/// avoid putting secrets in paths or environment keys.
 pub struct ProcessRequest {
     program: PathBuf,
     args: Vec<OsString>,
@@ -178,7 +180,7 @@ impl fmt::Debug for ProcessRequest {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ProcessRequest")
             .field("program", &self.program)
-            .field("args", &self.args)
+            .field("argument_count", &self.args.len())
             .field("current_dir", &self.current_dir)
             .field(
                 "environment_keys",

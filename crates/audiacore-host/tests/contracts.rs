@@ -93,3 +93,16 @@ fn public_capability_namespaces_preserve_root_api() {
         audiacore_host::ProcessRequest::new(absolute_program()).unwrap();
     assert_eq!(request.program(), absolute_program());
 }
+
+#[test]
+fn request_debug_omits_argument_contents_but_execution_retains_them() {
+    let request = ProcessRequest::new(absolute_program())
+        .unwrap()
+        .arg("--token=synthetic-private");
+    assert!(!format!("{request:?}").contains("synthetic-private"));
+    assert!(format!("{request:?}").contains("argument_count: 1"));
+    assert_eq!(
+        request.args(),
+        &[OsString::from("--token=synthetic-private")]
+    );
+}

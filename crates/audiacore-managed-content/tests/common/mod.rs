@@ -4,12 +4,26 @@ use std::{
     collections::BTreeMap,
     io,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 #[derive(Default)]
 pub struct MemoryFileHost {
     files: Mutex<BTreeMap<PathBuf, Vec<u8>>>,
+    writes: AtomicUsize,
+    removes: AtomicUsize,
+}
+
+impl MemoryFileHost {
+    pub fn mutation_counts(&self) -> (usize, usize) {
+        (
+            self.writes.load(Ordering::Relaxed),
+            self.removes.load(Ordering::Relaxed),
+        )
+    }
 }
 
 impl FileHost for MemoryFileHost {
@@ -29,6 +43,7 @@ impl FileHost for MemoryFileHost {
         path: &Path,
         bytes: &[u8],
     ) -> Result<(), Self::Error> {
+        self.writes.fetch_add(1, Ordering::Relaxed);
         self.files
             .lock()
             .unwrap()
@@ -37,6 +52,7 @@ impl FileHost for MemoryFileHost {
     }
 
     fn remove(&self, _authority: &FileWriteAuthority, path: &Path) -> Result<(), Self::Error> {
+        self.removes.fetch_add(1, Ordering::Relaxed);
         self.files.lock().unwrap().remove(path);
         Ok(())
     }

@@ -86,15 +86,11 @@ impl ErrorCode {
 
 pub trait CodedError {
     fn code(&self) -> ErrorCode;
-
-    fn category(&self) -> ErrorCategory {
-        self.code().category()
-    }
 }
 
 const fn valid_code(code: &str) -> bool {
     let bytes = code.as_bytes();
-    if bytes.len() < 9 {
+    if bytes.len() < 8 {
         return false;
     }
 

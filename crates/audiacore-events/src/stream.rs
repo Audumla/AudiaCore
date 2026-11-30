@@ -102,13 +102,9 @@ pub struct EventStream<E> {
 
 impl<E> EventStream<E> {
     pub fn new(stream_id: EventStreamId, policy: EventPolicy) -> Self {
-        let events = policy
-            .retention_limit()
-            .map(VecDeque::with_capacity)
-            .unwrap_or_default();
         Self {
             stream_id,
-            events,
+            events: VecDeque::new(),
             next_sequence: 1,
             policy,
         }
@@ -155,6 +151,9 @@ impl<E> EventStream<E> {
             .checked_add(1)
             .ok_or(EventError::SequenceExhausted)?;
 
+        if self.policy.retention_limit() == Some(self.events.len()) {
+            self.events.pop_front();
+        }
         self.events.push_back(EventEnvelope {
             event_id,
             stream_id: self.stream_id.clone(),
@@ -164,12 +163,6 @@ impl<E> EventStream<E> {
             payload,
         });
         self.next_sequence = next_sequence;
-
-        if let Some(limit) = self.policy.retention_limit() {
-            while self.events.len() > limit {
-                self.events.pop_front();
-            }
-        }
 
         Ok(sequence)
     }

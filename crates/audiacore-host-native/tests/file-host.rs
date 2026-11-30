@@ -1,27 +1,19 @@
 use audiacore_host::{FileHost, FileReadAuthority, FileWriteAuthority};
 use audiacore_host_native::{NativeFileHost, NativeHostError};
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::{fs, sync::Mutex};
 
-static TEST_LOCK: Mutex<()> = Mutex::new(());
-
-fn test_root(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!(
-        "audiacore-host-native-{}-{name}",
-        std::process::id()
-    ))
-}
+mod common;
+use common::TempRoot;
 
 #[test]
 fn optional_read_write_overwrite_and_remove_are_authority_mediated() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let root = test_root("round-trip");
-    let _ = fs::remove_dir_all(&root);
-    fs::create_dir_all(&root).unwrap();
+    let root_fixture = TempRoot::new().unwrap();
+    let root = root_fixture.path();
 
     let host = NativeFileHost;
-    let read = FileReadAuthority::new(&root).unwrap();
-    let write = FileWriteAuthority::new(&root).unwrap();
+    let read = FileReadAuthority::new(root).unwrap();
+    let write = FileWriteAuthority::new(root).unwrap();
     let relative = Path::new("state.bin");
 
     assert_eq!(host.read_optional(&read, relative).unwrap(), None);
@@ -33,47 +25,38 @@ fn optional_read_write_overwrite_and_remove_are_authority_mediated() {
     );
     host.remove(&write, relative).unwrap();
     assert_eq!(host.read_optional(&read, relative).unwrap(), None);
-
-    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
 fn absolute_target_beneath_root_uses_the_same_authority() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let root = test_root("absolute");
-    let _ = fs::remove_dir_all(&root);
-    fs::create_dir_all(&root).unwrap();
+    let root_fixture = TempRoot::new().unwrap();
+    let root = root_fixture.path();
     let target = root.join("state.bin");
 
     let host = NativeFileHost;
-    let read = FileReadAuthority::new(&root).unwrap();
-    let write = FileWriteAuthority::new(&root).unwrap();
+    let read = FileReadAuthority::new(root).unwrap();
+    let write = FileWriteAuthority::new(root).unwrap();
     host.write(&write, &target, b"absolute").unwrap();
     assert_eq!(
         host.read_optional(&read, &target).unwrap(),
         Some(b"absolute".to_vec())
     );
-
-    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
 fn parent_escape_is_rejected_for_read_write_and_remove() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let root = test_root("escape-root");
-    let outside = test_root("escape-outside");
-    let _ = fs::remove_dir_all(&root);
-    let _ = fs::remove_dir_all(&outside);
-    fs::create_dir_all(&root).unwrap();
-    fs::create_dir_all(&outside).unwrap();
+    let root_fixture = TempRoot::new().unwrap();
+    let root = root_fixture.path();
+    let outside_fixture = TempRoot::new().unwrap();
+    let outside = outside_fixture.path();
     fs::write(outside.join("state.bin"), b"outside").unwrap();
 
     let escaped = PathBuf::from("..")
         .join(outside.file_name().unwrap())
         .join("state.bin");
     let host = NativeFileHost;
-    let read = FileReadAuthority::new(&root).unwrap();
-    let write = FileWriteAuthority::new(&root).unwrap();
+    let read = FileReadAuthority::new(root).unwrap();
+    let write = FileWriteAuthority::new(root).unwrap();
 
     assert!(matches!(
         host.read_optional(&read, &escaped).unwrap_err(),
@@ -88,35 +71,27 @@ fn parent_escape_is_rejected_for_read_write_and_remove() {
         NativeHostError::OutsideAuthority { .. }
     ));
     assert_eq!(fs::read(outside.join("state.bin")).unwrap(), b"outside");
-
-    fs::remove_dir_all(root).unwrap();
-    fs::remove_dir_all(outside).unwrap();
 }
 
 #[test]
 fn missing_leaf_requires_a_valid_existing_parent() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let root = test_root("missing-parent");
-    let _ = fs::remove_dir_all(&root);
-    fs::create_dir_all(&root).unwrap();
+    let root_fixture = TempRoot::new().unwrap();
+    let root = root_fixture.path();
 
     let host = NativeFileHost;
-    let read = FileReadAuthority::new(&root).unwrap();
+    let read = FileReadAuthority::new(root).unwrap();
     assert!(matches!(
         host.read_optional(&read, Path::new("missing/state.bin"))
             .unwrap_err(),
         NativeHostError::InspectTarget { .. }
     ));
-
-    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
 fn authority_root_must_exist_as_a_directory_at_effect_time() {
-    let _guard = TEST_LOCK.lock().unwrap();
-    let root = test_root("root-file");
-    let _ = fs::remove_file(&root);
-    let _ = fs::remove_dir_all(&root);
+    let root_fixture = TempRoot::new().unwrap();
+    let root = root_fixture.path();
+    let root = root.join("not-directory");
     fs::write(&root, b"not a directory").unwrap();
 
     let host = NativeFileHost;
@@ -126,8 +101,6 @@ fn authority_root_must_exist_as_a_directory_at_effect_time() {
             .unwrap_err(),
         NativeHostError::AuthorityRootNotDirectory(_)
     ));
-
-    fs::remove_file(root).unwrap();
 }
 
 #[cfg(unix)]
@@ -135,27 +108,21 @@ fn authority_root_must_exist_as_a_directory_at_effect_time() {
 fn directory_symlink_escape_is_rejected() {
     use std::os::unix::fs::symlink;
 
-    let _guard = TEST_LOCK.lock().unwrap();
-    let root = test_root("symlink-root");
-    let outside = test_root("symlink-outside");
-    let _ = fs::remove_dir_all(&root);
-    let _ = fs::remove_dir_all(&outside);
-    fs::create_dir_all(&root).unwrap();
-    fs::create_dir_all(&outside).unwrap();
+    let root_fixture = TempRoot::new().unwrap();
+    let root = root_fixture.path();
+    let outside_fixture = TempRoot::new().unwrap();
+    let outside = outside_fixture.path();
     fs::write(outside.join("state.bin"), b"outside").unwrap();
-    symlink(&outside, root.join("escape")).unwrap();
+    symlink(outside, root.join("escape")).unwrap();
 
     let host = NativeFileHost;
-    let read = FileReadAuthority::new(&root).unwrap();
-    let write = FileWriteAuthority::new(&root).unwrap();
+    let read = FileReadAuthority::new(root).unwrap();
+    let write = FileWriteAuthority::new(root).unwrap();
     let escaped = root.join("escape").join("state.bin");
 
     assert!(host.read_optional(&read, &escaped).is_err());
     assert!(host.write(&write, &escaped, b"blocked").is_err());
     assert_eq!(fs::read(outside.join("state.bin")).unwrap(), b"outside");
-
-    fs::remove_dir_all(root).unwrap();
-    fs::remove_dir_all(outside).unwrap();
 }
 
 #[cfg(unix)]
@@ -163,20 +130,17 @@ fn directory_symlink_escape_is_rejected() {
 fn symlink_leaf_is_never_replaced_or_removed() {
     use std::os::unix::fs::symlink;
 
-    let _guard = TEST_LOCK.lock().unwrap();
-    let root = test_root("leaf-root");
-    let outside = test_root("leaf-outside");
-    let _ = fs::remove_dir_all(&root);
-    let _ = fs::remove_dir_all(&outside);
-    fs::create_dir_all(&root).unwrap();
-    fs::create_dir_all(&outside).unwrap();
+    let root_fixture = TempRoot::new().unwrap();
+    let root = root_fixture.path();
+    let outside_fixture = TempRoot::new().unwrap();
+    let outside = outside_fixture.path();
     let outside_file = outside.join("state.bin");
     fs::write(&outside_file, b"outside").unwrap();
     let link = root.join("state.bin");
     symlink(&outside_file, &link).unwrap();
 
     let host = NativeFileHost;
-    let write = FileWriteAuthority::new(&root).unwrap();
+    let write = FileWriteAuthority::new(root).unwrap();
     assert!(matches!(
         host.write(&write, &link, b"blocked").unwrap_err(),
         NativeHostError::SymbolicLinkWriteTarget(_)
@@ -186,7 +150,93 @@ fn symlink_leaf_is_never_replaced_or_removed() {
         NativeHostError::SymbolicLinkWriteTarget(_)
     ));
     assert_eq!(fs::read(outside_file).unwrap(), b"outside");
+}
 
-    fs::remove_dir_all(root).unwrap();
-    fs::remove_dir_all(outside).unwrap();
+#[test]
+fn directory_is_rejected_as_a_file() {
+    let root = TempRoot::new().unwrap();
+    fs::create_dir(root.path().join("directory")).unwrap();
+    let reader = FileReadAuthority::new(root.path()).unwrap();
+    let writer = FileWriteAuthority::new(root.path()).unwrap();
+    let target = Path::new("directory");
+    assert!(matches!(
+        NativeFileHost.read_optional(&reader, target),
+        Err(NativeHostError::UnsupportedFileType(_))
+    ));
+    assert!(matches!(
+        NativeFileHost.write(&writer, target, b"blocked"),
+        Err(NativeHostError::DirectoryWriteTarget(_))
+    ));
+    assert!(matches!(
+        NativeFileHost.remove(&writer, target),
+        Err(NativeHostError::DirectoryWriteTarget(_))
+    ));
+}
+
+#[cfg(unix)]
+#[test]
+fn special_file_is_rejected_without_blocking_or_mutation() {
+    use std::os::unix::fs::{FileTypeExt, symlink};
+    use std::{process::Command, sync::mpsc, thread, time::Duration};
+    let root = TempRoot::new().unwrap();
+    let fifo = root.path().join("fifo");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap()
+            .success()
+    );
+    symlink("fifo", root.path().join("link")).unwrap();
+    let reader = FileReadAuthority::new(root.path()).unwrap();
+    let writer = FileWriteAuthority::new(root.path()).unwrap();
+    let (tx, rx) = mpsc::channel();
+    let worker = thread::spawn(move || {
+        let direct = NativeFileHost.read_optional(&reader, Path::new("fifo"));
+        let linked = NativeFileHost.read_optional(&reader, Path::new("link"));
+        tx.send((direct, linked)).unwrap();
+    });
+    let (direct, linked) = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("special file read blocked");
+    worker.join().unwrap();
+    assert!(matches!(
+        direct,
+        Err(NativeHostError::UnsupportedFileType(_))
+    ));
+    assert!(matches!(
+        linked,
+        Err(NativeHostError::UnsupportedFileType(_))
+    ));
+    assert!(matches!(
+        NativeFileHost.write(&writer, Path::new("fifo"), b"blocked"),
+        Err(NativeHostError::UnsupportedFileType(_))
+    ));
+    assert!(matches!(
+        NativeFileHost.remove(&writer, Path::new("fifo")),
+        Err(NativeHostError::UnsupportedFileType(_))
+    ));
+    assert!(fs::symlink_metadata(fifo).unwrap().file_type().is_fifo());
+}
+
+#[cfg(unix)]
+#[test]
+fn regular_file_symlink_within_scope_can_be_read() {
+    use std::os::unix::fs::symlink;
+    let root = TempRoot::new().unwrap();
+    fs::write(root.path().join("regular"), b"data").unwrap();
+    symlink("regular", root.path().join("link")).unwrap();
+    symlink("missing", root.path().join("dangling")).unwrap();
+    let reader = FileReadAuthority::new(root.path()).unwrap();
+    assert_eq!(
+        NativeFileHost
+            .read_optional(&reader, Path::new("link"))
+            .unwrap(),
+        Some(b"data".to_vec())
+    );
+    assert!(
+        NativeFileHost
+            .read_optional(&reader, Path::new("dangling"))
+            .is_err()
+    );
 }

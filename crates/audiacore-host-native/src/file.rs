@@ -1,12 +1,17 @@
 use super::file_store;
 pub use crate::error::NativeHostError;
+#[cfg(unix)]
+use cap_fs_ext::OpenOptionsSyncExt;
 use std::{
-    io,
+    io::{self, Read},
     path::{Component, Path, PathBuf},
 };
 
 use audiacore_host::{FileHost, FileReadAuthority, FileWriteAuthority};
-use cap_std::{ambient_authority, fs::Dir};
+use cap_std::{
+    ambient_authority,
+    fs::{Dir, OpenOptions},
+};
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct NativeFileHost;
@@ -95,7 +100,8 @@ fn inspect_write_target(dir: &Dir, relative: &Path, display: &Path) -> Result<()
         Ok(metadata) if metadata.is_dir() => {
             Err(NativeHostError::DirectoryWriteTarget(display.to_path_buf()))
         }
-        Ok(_) => Ok(()),
+        Ok(metadata) if metadata.is_file() => Ok(()),
+        Ok(_) => Err(NativeHostError::UnsupportedFileType(display.to_path_buf())),
         Err(source) if source.kind() == io::ErrorKind::NotFound => {
             ensure_parent_directory(dir, relative, display)
         }
@@ -119,12 +125,35 @@ impl FileHost for NativeFileHost {
         let display = display_target(authority.root(), &relative);
 
         match dir.symlink_metadata(&relative) {
-            Ok(_) => {
-                let read = dir.read(&relative);
-                let bytes = read.map_err(|source| NativeHostError::ReadFile {
-                    path: display,
+            Ok(metadata) => {
+                let metadata = if metadata.file_type().is_symlink() {
+                    dir.metadata(&relative)
+                        .map_err(|source| NativeHostError::InspectTarget {
+                            path: display.clone(),
+                            source,
+                        })?
+                } else {
+                    metadata
+                };
+                if !metadata.is_file() {
+                    return Err(NativeHostError::UnsupportedFileType(display));
+                }
+                let mut options = OpenOptions::new();
+                options.read(true);
+                // On Unix, a replacement FIFO must not block the open before
+                // the handle's type can be verified.
+                #[cfg(unix)]
+                options.nonblock(true);
+                let read_error = |source| NativeHostError::ReadFile {
+                    path: display.clone(),
                     source,
-                })?;
+                };
+                let mut file = dir.open_with(&relative, &options).map_err(read_error)?;
+                if !file.metadata().map_err(read_error)?.is_file() {
+                    return Err(NativeHostError::UnsupportedFileType(display));
+                }
+                let mut bytes = Vec::new();
+                file.read_to_end(&mut bytes).map_err(read_error)?;
                 Ok(Some(bytes))
             }
             Err(source) if source.kind() == io::ErrorKind::NotFound => {

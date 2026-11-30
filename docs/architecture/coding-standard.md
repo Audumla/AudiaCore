@@ -125,3 +125,9 @@ modules; `cargo test` intentionally compiles them. All changes must retain
 architectural gates and pass the supported Ubuntu, macOS and Windows CI
 matrix. No additional dependency or public abstraction is justified merely
 by this standard.
+
+For capability acceptance, test error paths, invalid inputs, boundary values,
+and actual effect counts where an implementation promises no effects. Use
+platform-specific native tests for OS behavior and compile-fail examples for
+ownership contracts. Cargo metadata checks direct dependency edges; textual
+source guards supplement, but cannot prove, behavioral or security properties.

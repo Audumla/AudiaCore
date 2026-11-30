@@ -92,3 +92,21 @@ fn invalid_policy_and_identifier_have_stable_codes() {
         "VAL-EVENT-001"
     );
 }
+
+#[test]
+fn large_retention_is_a_limit_not_an_upfront_allocation() {
+    let mut events = EventStream::new(
+        EventStreamId::new("large").unwrap(),
+        EventPolicy::bounded(usize::MAX).unwrap(),
+    );
+    assert!(events.is_empty());
+    events
+        .append(
+            EventId::new("first").unwrap(),
+            CorrelationId::new("corr").unwrap(),
+            None,
+            (),
+        )
+        .unwrap();
+    assert_eq!(events.len(), 1);
+}

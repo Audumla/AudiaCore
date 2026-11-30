@@ -51,7 +51,9 @@ fn validate_file_root(root: &Path) -> Result<(), FileAuthorityError> {
     }
 }
 
-/// Minimal byte-oriented filesystem effect boundary.
+/// Minimal whole-regular-file effect boundary. Unsupported file types are errors.
+/// A native implementation may read a contained link to a regular file, but
+/// must not write through or remove a symbolic-link leaf.
 pub trait FileHost: Send + Sync {
     type Error: Error + Send + Sync + 'static;
 

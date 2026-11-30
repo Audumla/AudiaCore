@@ -2,7 +2,7 @@
 
 **Implemented:** `audiacore-host` (contracts) and `audiacore-host-native` (standard OS implementation). [Contracts](../../../crates/audiacore-host/src/lib.rs) · [native adapter](../../../crates/audiacore-host-native/src/lib.rs)
 
-`FileHost` exposes optional reads, whole-file writes and removal. `FileReadAuthority` and `FileWriteAuthority` independently define an explicit authorised root.
+`FileHost` exposes optional reads, whole-regular-file writes and removal. `FileReadAuthority` and `FileWriteAuthority` independently define an explicit authorised root.
 
 `ProcessHost` / `ProcessChild` describe process launch/ownership. `ProcessAuthority` is an executable-path allow-list; `ProcessRequest` carries program, arguments, environment and stdio policy.
 
@@ -27,3 +27,18 @@ Waiting on a native process uses std Child::wait and closes stdin still owned by
 child wrapper. A pipe transferred via take_stdin is caller-owned and must be closed by
 the caller. Drain potentially large piped stdout and stderr concurrently; waiting is
 not a communication or process-tree supervision API.
+
+The native adapter rejects non-regular targets. Reads may follow a contained
+symlink to a regular file; dangling links are errors, and write/remove reject
+symlink leaves. Check target metadata and opened handle type; Unix opens use
+cap-fs-ext nonblocking mode to avoid FIFO open hangs if a target is replaced.
+This does not make regular-file I/O nonblocking, prevent all device-open
+effects, or eliminate all directory/target races. Use trusted directories.
+Temporary files use short independent names in the destination directory,
+exclusive creation and collision retry; valid long destination leaf names do
+not inflate staging names.
+
+Process request Debug omits argument contents and environment values, while
+retaining argument count, paths, and environment key names. Those metadata
+fields must not contain secrets. This does not hide command-line arguments
+from operating-system inspection or from explicit argument access.
