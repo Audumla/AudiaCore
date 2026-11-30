@@ -1,7 +1,7 @@
+pub use crate::error::NativeProcessError;
 use std::{
-    error::Error,
-    fmt, fs,
-    io::{self, Read, Write},
+    fs,
+    io::{Read, Write},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
 };
@@ -12,55 +12,6 @@ use audiacore_host::{
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct NativeProcessHost;
-
-#[derive(Debug)]
-pub enum NativeProcessError {
-    CanonicalizeProgram { path: PathBuf, source: io::Error },
-    ProgramNotAuthorized(PathBuf),
-    CanonicalizeCurrentDir { path: PathBuf, source: io::Error },
-    CurrentDirNotDirectory(PathBuf),
-    Spawn { program: PathBuf, source: io::Error },
-    Inspect { pid: u32, source: io::Error },
-    Wait { pid: u32, source: io::Error },
-    Kill { pid: u32, source: io::Error },
-}
-
-impl fmt::Display for NativeProcessError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::CanonicalizeProgram { path, .. } => {
-                write!(f, "cannot canonicalize process program {path:?}")
-            }
-            Self::ProgramNotAuthorized(path) => {
-                write!(f, "process program is not authorized: {path:?}")
-            }
-            Self::CanonicalizeCurrentDir { path, .. } => {
-                write!(f, "cannot canonicalize process working directory {path:?}")
-            }
-            Self::CurrentDirNotDirectory(path) => {
-                write!(f, "process working directory is not a directory: {path:?}")
-            }
-            Self::Spawn { program, .. } => write!(f, "cannot spawn process {program:?}"),
-            Self::Inspect { pid, .. } => write!(f, "cannot inspect process {pid}"),
-            Self::Wait { pid, .. } => write!(f, "cannot wait for process {pid}"),
-            Self::Kill { pid, .. } => write!(f, "cannot terminate process {pid}"),
-        }
-    }
-}
-
-impl Error for NativeProcessError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::CanonicalizeProgram { source, .. }
-            | Self::CanonicalizeCurrentDir { source, .. }
-            | Self::Spawn { source, .. }
-            | Self::Inspect { source, .. }
-            | Self::Wait { source, .. }
-            | Self::Kill { source, .. } => Some(source),
-            Self::ProgramNotAuthorized(_) | Self::CurrentDirNotDirectory(_) => None,
-        }
-    }
-}
 
 fn canonical_program(path: &Path) -> Result<PathBuf, NativeProcessError> {
     fs::canonicalize(path).map_err(|source| NativeProcessError::CanonicalizeProgram {

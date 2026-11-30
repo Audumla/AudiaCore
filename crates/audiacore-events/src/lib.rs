@@ -9,6 +9,6 @@ mod error;
 mod identity;
 mod stream;
 
-pub use error::EventError;
-pub use identity::{CausationId, EventCursor, EventId, EventIdError, EventSequence, EventStreamId};
+pub use error::{EventError, EventIdError};
+pub use identity::{CausationId, EventCursor, EventId, EventSequence, EventStreamId};
 pub use stream::{EventEnvelope, EventPage, EventPolicy, EventStream};

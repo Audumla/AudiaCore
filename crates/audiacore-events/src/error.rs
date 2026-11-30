@@ -2,6 +2,8 @@ use crate::{EventCursor, EventSequence};
 use audiacore_errors::{CodedError, ErrorCode};
 use std::{error::Error, fmt};
 
+const EVENT_ID_EMPTY: ErrorCode = ErrorCode::new("VAL-EVENT-001");
+
 const ZERO_RETENTION_LIMIT: ErrorCode = ErrorCode::new("VAL-EVENT-002");
 const ZERO_PAGE_LIMIT: ErrorCode = ErrorCode::new("VAL-EVENT-003");
 const CURSOR_EXPIRED: ErrorCode = ErrorCode::new("CON-EVENT-001");
@@ -66,3 +68,20 @@ impl fmt::Display for EventError {
 }
 
 impl Error for EventError {}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EventIdError(pub(super) &'static str);
+
+impl CodedError for EventIdError {
+    fn code(&self) -> ErrorCode {
+        EVENT_ID_EMPTY
+    }
+}
+
+impl fmt::Display for EventIdError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} must not be empty", self.0)
+    }
+}
+
+impl Error for EventIdError {}

@@ -25,4 +25,5 @@ Architecture records:
 - `docs/architecture/roadmap.md` — next proof order;
 - `docs/architecture/revalidation.md` — accepted historical evidence;
 - `docs/architecture/dependencies.md` — dependency policy and current decisions;
+- [Rust coding standard](docs/architecture/coding-standard.md) — naming, modules, tests and builds;
 - `docs/architecture/stage9-application-assembly.md` — Stage 9 progression, source-equivalence proof, external proof-consumer validation, and lock decisions.

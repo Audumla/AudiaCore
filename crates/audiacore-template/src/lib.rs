@@ -4,14 +4,10 @@
 //! object mappings supplied by the caller. They never traverse Rust objects,
 //! invoke methods, read ambient state, or perform I/O.
 
-use std::{error::Error, fmt};
+mod error;
+pub use error::TemplateError;
 
-use audiacore_errors::{CodedError, ErrorCode};
 pub use serde_json::{Map as TemplateContext, Value as TemplateValue};
-
-const EMPTY_SLOT: ErrorCode = ErrorCode::new("VAL-TEMPLATE-001");
-const UNCLOSED_SLOT: ErrorCode = ErrorCode::new("VAL-TEMPLATE-002");
-const MISSING_VALUE: ErrorCode = ErrorCode::new("RES-TEMPLATE-001");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Part {
@@ -106,32 +102,3 @@ fn render_value(value: &TemplateValue, rendered: &mut String) {
         | TemplateValue::Object(_) => rendered.push_str(&value.to_string()),
     }
 }
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TemplateError {
-    EmptySlot,
-    UnclosedSlot,
-    MissingValue(String),
-}
-
-impl CodedError for TemplateError {
-    fn code(&self) -> ErrorCode {
-        match self {
-            Self::EmptySlot => EMPTY_SLOT,
-            Self::UnclosedSlot => UNCLOSED_SLOT,
-            Self::MissingValue(_) => MISSING_VALUE,
-        }
-    }
-}
-
-impl fmt::Display for TemplateError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::EmptySlot => f.write_str("template path must not be empty"),
-            Self::UnclosedSlot => f.write_str("template placeholder is not closed"),
-            Self::MissingValue(path) => write!(f, "missing template value: {path}"),
-        }
-    }
-}
-
-impl Error for TemplateError {}

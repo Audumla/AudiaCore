@@ -83,3 +83,13 @@ fn process_request_rejects_relative_paths_and_empty_env_keys() {
         .unwrap_err();
     assert_eq!(empty_key.code().as_str(), "VAL-HOST-PROCESS-003");
 }
+
+#[test]
+fn public_capability_namespaces_preserve_root_api() {
+    let authority: audiacore_host::file::FileReadAuthority =
+        audiacore_host::FileReadAuthority::new(absolute_root()).unwrap();
+    assert_eq!(authority.root(), absolute_root());
+    let request: audiacore_host::process::ProcessRequest =
+        audiacore_host::ProcessRequest::new(absolute_program()).unwrap();
+    assert_eq!(request.program(), absolute_program());
+}

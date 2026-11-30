@@ -1,7 +1,7 @@
 use super::file_store;
+pub use crate::error::NativeHostError;
 use std::{
-    error::Error,
-    fmt, io,
+    io,
     path::{Component, Path, PathBuf},
 };
 
@@ -10,64 +10,6 @@ use cap_std::{ambient_authority, fs::Dir};
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct NativeFileHost;
-
-#[derive(Debug)]
-pub enum NativeHostError {
-    OpenAuthorityRoot { path: PathBuf, source: io::Error },
-    AuthorityRootNotDirectory(PathBuf),
-    InspectTarget { path: PathBuf, source: io::Error },
-    OutsideAuthority { root: PathBuf, path: PathBuf },
-    MissingFileName(PathBuf),
-    SymbolicLinkWriteTarget(PathBuf),
-    DirectoryWriteTarget(PathBuf),
-    ReadFile { path: PathBuf, source: io::Error },
-    WriteFile { path: PathBuf, source: io::Error },
-    RemoveFile { path: PathBuf, source: io::Error },
-}
-
-impl fmt::Display for NativeHostError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::OpenAuthorityRoot { path, .. } => {
-                write!(f, "cannot open file authority root {path:?}")
-            }
-            Self::AuthorityRootNotDirectory(path) => {
-                write!(f, "file authority root is not a directory: {path:?}")
-            }
-            Self::InspectTarget { path, .. } => write!(f, "cannot inspect file target {path:?}"),
-            Self::OutsideAuthority { root, path } => {
-                write!(f, "file target {path:?} is outside authority root {root:?}")
-            }
-            Self::MissingFileName(path) => write!(f, "file target has no file name: {path:?}"),
-            Self::SymbolicLinkWriteTarget(path) => {
-                write!(f, "file write target is a symbolic link: {path:?}")
-            }
-            Self::DirectoryWriteTarget(path) => {
-                write!(f, "file write target is a directory: {path:?}")
-            }
-            Self::ReadFile { path, .. } => write!(f, "cannot read file {path:?}"),
-            Self::WriteFile { path, .. } => write!(f, "cannot atomically write file {path:?}"),
-            Self::RemoveFile { path, .. } => write!(f, "cannot remove file {path:?}"),
-        }
-    }
-}
-
-impl Error for NativeHostError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::OpenAuthorityRoot { source, .. }
-            | Self::InspectTarget { source, .. }
-            | Self::ReadFile { source, .. }
-            | Self::WriteFile { source, .. }
-            | Self::RemoveFile { source, .. } => Some(source),
-            Self::AuthorityRootNotDirectory(_)
-            | Self::OutsideAuthority { .. }
-            | Self::MissingFileName(_)
-            | Self::SymbolicLinkWriteTarget(_)
-            | Self::DirectoryWriteTarget(_) => None,
-        }
-    }
-}
 
 fn open_authority_root(root: &Path) -> Result<Dir, NativeHostError> {
     match Dir::open_ambient_dir(root, ambient_authority()) {

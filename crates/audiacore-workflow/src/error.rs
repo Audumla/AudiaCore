@@ -2,6 +2,8 @@ use crate::WorkflowStatus;
 use audiacore_errors::{CodedError, ErrorCode};
 use std::{error::Error, fmt};
 
+const WORKFLOW_ID_EMPTY: ErrorCode = ErrorCode::new("VAL-WORKFLOW-001");
+
 const WORKFLOW_TERMINAL: ErrorCode = ErrorCode::new("CON-WORKFLOW-001");
 const WORKFLOW_REVISION_CONFLICT: ErrorCode = ErrorCode::new("CON-WORKFLOW-002");
 const WORKFLOW_DEFINITION_REJECTED: ErrorCode = ErrorCode::new("CON-WORKFLOW-003");
@@ -50,3 +52,20 @@ impl<E: Error + 'static> Error for WorkflowError<E> {
         }
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorkflowIdError;
+
+impl CodedError for WorkflowIdError {
+    fn code(&self) -> ErrorCode {
+        WORKFLOW_ID_EMPTY
+    }
+}
+
+impl fmt::Display for WorkflowIdError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("workflow instance identifier must not be empty")
+    }
+}
+
+impl Error for WorkflowIdError {}

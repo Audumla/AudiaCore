@@ -1,7 +1,5 @@
-use audiacore_errors::{CodedError, ErrorCode};
-use std::{error::Error, fmt};
-
-const EVENT_ID_EMPTY: ErrorCode = ErrorCode::new("VAL-EVENT-001");
+use crate::EventIdError;
+use std::fmt;
 
 macro_rules! event_id {
     ($name:ident, $label:literal) => {
@@ -33,23 +31,6 @@ macro_rules! event_id {
 event_id!(EventId, "event id");
 event_id!(EventStreamId, "event stream id");
 event_id!(CausationId, "causation id");
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct EventIdError(&'static str);
-
-impl CodedError for EventIdError {
-    fn code(&self) -> ErrorCode {
-        EVENT_ID_EMPTY
-    }
-}
-
-impl fmt::Display for EventIdError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} must not be empty", self.0)
-    }
-}
-
-impl Error for EventIdError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EventSequence(u64);

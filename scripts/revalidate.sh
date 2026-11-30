@@ -48,6 +48,7 @@ for path in .gitignore LICENSE README.md AGENTS.md rust-toolchain.toml \
   docs/architecture/revalidation.md docs/architecture/layer-lock.md \
   docs/architecture/target-state.md docs/architecture/roadmap.md \
   docs/architecture/dependencies.md docs/architecture/stage9-application-assembly.md \
+  docs/architecture/coding-standard.md \
   tests/smoke/Cargo.toml tests/smoke/tests/foundation.rs tests/smoke/tests/observability.rs \
   crates/audiacore-logging/Cargo.toml crates/audiacore-logging/src/lib.rs \
   .github/workflows/revalidation.yml; do
@@ -78,6 +79,8 @@ for manifest in crates/*/Cargo.toml; do
     fail "lower-level crate acquired direct tracing dependency: $manifest"
   fi
 done
+
+python scripts/check-rust-layout.py
 
 rustc --version
 cargo --version
