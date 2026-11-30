@@ -143,7 +143,7 @@ fn revision_conflict_and_terminal_state_reject_before_domain_logic() {
 #[test]
 fn definition_rejection_has_stable_error_identity_and_does_not_mutate() {
     let mut workflow = instance();
-    let before = workflow.clone();
+    let before = workflow.snapshot();
 
     let error = workflow
         .apply_at(&RejectingDefinition, 0, &Event::Step)
@@ -151,7 +151,7 @@ fn definition_rejection_has_stable_error_identity_and_does_not_mutate() {
 
     assert_eq!(error.code().as_str(), "CON-WORKFLOW-003");
     assert_eq!(error.source().unwrap().to_string(), "transition rejected");
-    assert_eq!(workflow, before);
+    assert_eq!(workflow.snapshot(), before);
 }
 
 #[test]

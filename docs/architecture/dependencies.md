@@ -11,7 +11,7 @@ Controls:
 - members inherit approved dependencies with `workspace = true`;
 - local path dependencies in this workspace must resolve to workspace members;
 - `Cargo.lock` is committed and normal CI uses `--locked`;
-- `scripts/check-dependency-admission.py` covers direct dependency tables;
+- `scripts/check-dependency-admission.py` covers parsed direct dependency tables and Cargo metadata for exact layer edges, dependency kinds and target conditions;
 - `deny.toml` plus SHA-pinned `cargo-deny` gates advisories, licenses, and sources;
 - accepted GitHub Actions use immutable SHAs.
 
@@ -52,11 +52,28 @@ dependency count alone. Do not add wrappers that merely rename a library API.
 
 No third-party dependency or architectural layer is added by these changes.
 
+### Foundation qualification decision
+
+Admit [cap-fs-ext 4.0.3](https://docs.rs/cap-fs-ext/4.0.3/cap_fs_ext/trait.OpenOptionsSyncExt.html)
+only in the Unix native host adapter. Its nonblocking open option preserves
+capability-relative opening and avoids a FIFO open blocking after a target
+changes type between metadata inspection and opening. This is the maintained
+extension of the already-admitted cap-std stack: same version, same
+cap-primitives, no additional transitive packages in the locked graph. It is
+not a general filesystem sandbox or an asynchronous I/O API. Check the opened
+handle type before reading. Retain trusted-directory assumptions for races
+and do not claim that all special-device open effects are preventable.
+
+The generic sensitive-value wrapper is now dependency-free. Arbitrary text
+sanitization is external; credential references and resolution are deferred
+until bootstrap earns them.
+
 ## Current direct dependencies
 
 | Dependency | Role | Boundary |
 | --- | --- | --- |
 | `cap-std 4.0.3` | capability-relative filesystem implementation | `audiacore-host-native` only |
+| `cap-fs-ext 4.0.3` | Unix nonblocking capability-relative open | Unix native host only |
 | `serde 1.0.229` | typed deserialization | data boundaries only |
 | `serde_json 1.0.154` | explicit mapping values for templates | `audiacore-template` |
 | `toml 1.2.3` | parse already-acquired config content | `audiacore-config` |

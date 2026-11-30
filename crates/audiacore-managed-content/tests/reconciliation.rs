@@ -46,6 +46,7 @@ fn unchanged_desired_bytes_produce_noop_without_host_mutation() {
     let observed = observe(&host, &read_authority(), &target).unwrap();
     let planned = plan(&target, &observed, &Some(b"same".to_vec()));
     assert_eq!(planned.action(), &ReconcileAction::Noop);
+    let before = host.mutation_counts();
     assert_eq!(
         apply(&host, &read_authority(), &write_authority(), &planned).unwrap(),
         ManagedContentApplyResult::Noop
@@ -54,6 +55,7 @@ fn unchanged_desired_bytes_produce_noop_without_host_mutation() {
         observe(&host, &read_authority(), &target).unwrap(),
         observed
     );
+    assert_eq!(host.mutation_counts(), before);
 }
 
 #[test]
@@ -69,7 +71,9 @@ fn stale_create_replace_delete_and_noop_never_mutate() {
         let planned = plan(&target, &expected, &desired);
         host.write(&write_authority(), target.path(), b"other")
             .unwrap();
+        let before = host.mutation_counts();
         let error = apply(&host, &read_authority(), &write_authority(), &planned).unwrap_err();
+        assert_eq!(host.mutation_counts(), before);
         assert_eq!(error.code().as_str(), "CON-MCONTENT-001");
         assert_eq!(
             observe(&host, &read_authority(), &target).unwrap(),

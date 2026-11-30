@@ -12,8 +12,8 @@ impl CodedError for ExampleError {
 fn coded_errors_expose_identity_not_presentation() {
     let error = ExampleError;
     assert_eq!(error.code().as_str(), "CON-ERRORS-001");
-    assert_eq!(error.category(), ErrorCategory::Constraint);
-    assert_eq!(error.category().as_str(), "constraint");
+    assert_eq!(error.code().category(), ErrorCategory::Constraint);
+    assert_eq!(error.code().category().as_str(), "constraint");
 }
 
 #[test]
@@ -48,4 +48,13 @@ fn dynamic_validation_matches_the_static_constructor_contract() {
 #[should_panic(expected = "invalid stable error code")]
 fn invalid_code_shape_is_rejected() {
     let _ = ErrorCode::new("bad-code");
+}
+
+#[test]
+fn short_valid_component_and_prefix_are_accepted() {
+    assert_eq!(ErrorCode::new("IO-A-001").category(), ErrorCategory::Io);
+    assert_eq!(
+        ErrorCode::new("TO-A-001").category(),
+        ErrorCategory::Timeout
+    );
 }

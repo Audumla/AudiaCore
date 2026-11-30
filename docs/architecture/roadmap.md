@@ -40,6 +40,17 @@ ACP, MCP, A2A, MQTT transport, provider implementations, and similar integration
 
 AudiaCore must standardize one canonical messaging/event model. A future queue capability must evolve the current event semantics rather than introduce a second incompatible engine. See `core-capabilities.md`.
 
+## Foundation qualification — before production bootstrap
+
+For each admitted contract, demonstrate successful behavior, invalid input and
+failure handling, authority/ownership boundaries, and relevant platform-specific
+edge cases. Assert effects directly (including no-op and conflict paths), not
+just final state. Use Cargo's dependency metadata, public API tests, private
+boundary tests and compile-fail examples; source-text checks are supplementary
+review guards, not proof of semantics. Retain the smallest implementation,
+remove unearned constructs, and record valid deferred or external requirements
+rather than maintaining speculative APIs.
+
 ## Next implementation checkpoint — greenfield application/bootstrap
 
 Build the first production application/bootstrap surface **inside this AudiaCore repository**, above the accepted foundation.
@@ -51,6 +62,17 @@ Acceptance:
 - no reuse of legacy AUDiaGentic application code as an implementation base;
 - no service locator, dependency container, runtime registry, generic manager, or universal `Component` trait;
 - re-evaluate whether any reusable application crate is actually earned only after the concrete implementation exists.
+
+Credential references and resolution are deferred bootstrap requirements:
+earn the reference format and resolution seam from actual application sources
+and credential consumers. Evaluate established secret-storage libraries when
+owned credentials require memory hygiene. Neither a generic secret-key type
+nor a resolver is required by the existing sensitive-value wrapper.
+
+Text sanitization, arbitrary-output scanning, secret detection/classification,
+DLP, and credential vault implementations are external security capabilities,
+not obligations of the foundation. Reconsider them only for a concrete
+consumer; do not reintroduce dormant text-redaction helpers.
 
 ## 10. Managed Content higher slices
 

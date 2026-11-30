@@ -14,7 +14,7 @@ No lower layer may acquire vocabulary, dependencies, source acquisition, authori
 | --- | --- | --- |
 | `audiacore-core` | application/execution/correlation identity; opaque caller-owned `Application<C>` with immutable/mutable composition access | capabilities, policy, authority, I/O, providers, extensions, runtime |
 | `audiacore-errors` | stable error code and prefix-derived category | messages, resolutions, diagnostics, I/O |
-| `audiacore-sensitive` | sensitive values, secret-key identity, explicit redaction helpers | logging, stores, discovery, policy |
+| `audiacore-sensitive` | explicit sensitive-value diagnostic protection | logging, credential resolution/stores, arbitrary-text sanitization, discovery, policy |
 | `audiacore-template` | pure mapping-only message rendering | object traversal, discovery, I/O |
 | `audiacore-error-catalog` | caller-owned message/resolution definitions + source provenance | category duplication, global registration, discovery, I/O |
 | `audiacore-logging` | application-edge execution spans, coded error events, standard optional subscriber construction | global subscriber initialization, registry, host/content policy, raw secret exposure |

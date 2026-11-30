@@ -10,7 +10,7 @@
 
 ## How to use them
 
-An owning capability returns its normal typed Rust error and implements `CodedError` to expose stable identity and category. The application can then render a readable error using its **explicitly registered** catalogue:
+An owning capability returns its normal typed Rust error and implements `CodedError::code()` to expose stable identity. Obtain category from `error.code().category()`; it cannot be independently supplied through the coded-error trait. The application can then render a readable error using its **explicitly registered** catalogue:
 
 ```rust
 use audiacore_errors::ErrorCode;

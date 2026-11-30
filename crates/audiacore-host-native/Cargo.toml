@@ -12,3 +12,6 @@ cap-std = { workspace = true }
 
 [dev-dependencies]
 audiacore-sensitive = { path = "../audiacore-sensitive" }
+
+[target.'cfg(unix)'.dependencies]
+cap-fs-ext = { workspace = true }

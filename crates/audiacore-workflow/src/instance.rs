@@ -53,7 +53,15 @@ impl<S> WorkflowSnapshot<S> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// One caller-owned mutable workflow. Snapshots may be copied; callers must
+/// ensure only one restored or live owner advances an identity.
+///
+/// ```compile_fail
+/// use audiacore_workflow::{WorkflowInstance, WorkflowInstanceId};
+/// let instance = WorkflowInstance::new(WorkflowInstanceId::new("job").unwrap(), ());
+/// let fork = instance.clone();
+/// ```
+#[derive(Debug, PartialEq, Eq)]
 pub struct WorkflowInstance<S> {
     id: WorkflowInstanceId,
     revision: u64,

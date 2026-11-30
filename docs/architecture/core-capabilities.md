@@ -98,7 +98,7 @@ The following are currently accepted as belonging in AudiaCore:
 | --- | --- |
 | application/execution identity and typed composition | `audiacore-core` |
 | stable coded errors | `audiacore-errors` |
-| sensitive values and redaction primitives | `audiacore-sensitive` |
+| explicit sensitive-value diagnostic protection | `audiacore-sensitive` |
 | message and error templates/catalogues | `audiacore-template`, `audiacore-error-catalog` |
 | configuration resolution and provenance | `audiacore-config`; source acquisition still to be built |
 | pure desired/observed reconciliation | `audiacore-reconcile` |

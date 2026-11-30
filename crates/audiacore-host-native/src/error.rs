@@ -9,6 +9,7 @@ pub enum NativeHostError {
     MissingFileName(PathBuf),
     SymbolicLinkWriteTarget(PathBuf),
     DirectoryWriteTarget(PathBuf),
+    UnsupportedFileType(PathBuf),
     ReadFile { path: PathBuf, source: io::Error },
     WriteFile { path: PathBuf, source: io::Error },
     RemoveFile { path: PathBuf, source: io::Error },
@@ -34,6 +35,7 @@ impl fmt::Display for NativeHostError {
             Self::DirectoryWriteTarget(path) => {
                 write!(f, "file write target is a directory: {path:?}")
             }
+            Self::UnsupportedFileType(path) => write!(f, "not a regular file: {path:?}"),
             Self::ReadFile { path, .. } => write!(f, "cannot read file {path:?}"),
             Self::WriteFile { path, .. } => write!(f, "cannot atomically write file {path:?}"),
             Self::RemoveFile { path, .. } => write!(f, "cannot remove file {path:?}"),
@@ -53,7 +55,8 @@ impl Error for NativeHostError {
             | Self::OutsideAuthority { .. }
             | Self::MissingFileName(_)
             | Self::SymbolicLinkWriteTarget(_)
-            | Self::DirectoryWriteTarget(_) => None,
+            | Self::DirectoryWriteTarget(_)
+            | Self::UnsupportedFileType(_) => None,
         }
     }
 }

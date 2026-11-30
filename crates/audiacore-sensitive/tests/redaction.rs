@@ -1,4 +1,3 @@
-use audiacore_errors::CodedError;
 use audiacore_sensitive::*;
 
 #[test]
@@ -10,19 +9,9 @@ fn debug_never_exposes_sensitive_value() {
 }
 
 #[test]
-fn redaction_is_explicit_and_deterministic() {
-    let values = [
-        Sensitive::new("alpha".to_owned()),
-        Sensitive::new("beta".to_owned()),
-    ];
-    assert_eq!(
-        redact_text("alpha then beta then alpha".to_owned(), &values),
-        "[REDACTED] then [REDACTED] then [REDACTED]"
-    );
-}
-
-#[test]
-fn key_validation_has_stable_error_identity() {
-    let error = SensitiveKey::new(" ").unwrap_err();
-    assert_eq!(error.code().as_str(), "VAL-SENSITIVE-001");
+fn exposure_and_ownership_transfer_are_explicit() {
+    let secret = Sensitive::new(String::from("synthetic-secret"));
+    assert_eq!(secret.expose(), "synthetic-secret");
+    assert!(!format!("{secret:#?}").contains("synthetic-secret"));
+    assert_eq!(secret.into_inner(), "synthetic-secret");
 }

@@ -94,3 +94,34 @@ fn level_filter_omits_debug_without_dropping_errors() {
     assert!(log.contains("execution_id=warn-execution"));
     assert!(log.contains("correlation_id=warn-correlation"));
 }
+
+#[test]
+fn failure_code_and_category_are_derived_from_one_observation() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    struct ChangingCode(AtomicUsize);
+    impl CodedError for ChangingCode {
+        fn code(&self) -> ErrorCode {
+            if self.0.fetch_add(1, Ordering::Relaxed) == 0 {
+                ErrorCode::new("IO-LOGGING-001")
+            } else {
+                ErrorCode::new("VAL-LOGGING-001")
+            }
+        }
+    }
+    let error = ChangingCode(AtomicUsize::new(0));
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let sink = captured.clone();
+    let subscriber = subscriber_with_writer(LogLevelFilter::ERROR, move || Capture(sink.clone()));
+    let app = ApplicationId::new("test").unwrap();
+    let execution = ExecutionContext::new(
+        ExecutionId::new("exec").unwrap(),
+        CorrelationId::new("corr").unwrap(),
+    );
+    tracing::subscriber::with_default(subscriber, || {
+        log_coded_failure(&app, &execution, "test", &error);
+    });
+    assert_eq!(error.0.load(Ordering::Relaxed), 1);
+    let log = String::from_utf8(captured.lock().unwrap().clone()).unwrap();
+    assert!(log.contains("error_code=\"IO-LOGGING-001\""));
+    assert!(log.contains("error_category=\"io\""));
+}

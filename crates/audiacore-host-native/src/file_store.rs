@@ -1,5 +1,4 @@
 use std::{
-    ffi::OsString,
     io::{self, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
@@ -17,16 +16,21 @@ fn io_error(operation: &'static str, path: &Path, source: io::Error) -> io::Erro
 }
 
 fn temporary_path(path: &Path, id: u64) -> io::Result<PathBuf> {
-    let name = path.file_name().ok_or_else(|| {
-        io::Error::new(
-            io::ErrorKind::InvalidInput,
-            format!("path has no file name: {path:?}"),
-        )
-    })?;
-    let mut temp_name = OsString::from(".");
-    temp_name.push(name);
-    temp_name.push(format!(".tmp-{}-{id}", std::process::id()));
-    Ok(path.with_file_name(temp_name))
+    let name = path
+        .file_name()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no file name"))?;
+    // A destination may itself have a staging-style name. Choose a disjoint
+    // prefix, including on case-insensitive filesystems.
+    let prefix = if name
+        .to_string_lossy()
+        .to_ascii_lowercase()
+        .starts_with(".audiacore-")
+    {
+        ".audia-stage-"
+    } else {
+        ".audiacore-"
+    };
+    Ok(path.with_file_name(format!("{prefix}{}-{id}.tmp", std::process::id())))
 }
 
 fn next_temporary_path(path: &Path) -> io::Result<PathBuf> {
@@ -37,6 +41,9 @@ fn next_temporary_path(path: &Path) -> io::Result<PathBuf> {
 fn create_temporary_file(dir: &Dir, path: &Path) -> io::Result<(PathBuf, File)> {
     for _ in 0..TEMP_CREATE_ATTEMPTS {
         let temp = next_temporary_path(path)?;
+        if temp == path {
+            continue;
+        }
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]

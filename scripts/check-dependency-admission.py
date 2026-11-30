@@ -9,6 +9,8 @@ target-specific dependency tables.
 
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -46,6 +48,61 @@ def dependency_tables(manifest: dict[str, Any]) -> Iterator[tuple[str, dict[str,
             table = target.get(section)
             if isinstance(table, dict):
                 yield f"target.{target_name}.{section}", table
+
+
+# Exact direct dependency boundaries, including test and target-specific edges.
+# Cargo supplies actual package names (not manifest aliases), dependency kinds
+# and target conditions. This replaces line-oriented manifest assertions.
+NORMAL = {
+    "audiacore-core": "",
+    "audiacore-errors": "",
+    "audiacore-sensitive": "",
+    "audiacore-template": "audiacore-errors serde_json",
+    "audiacore-error-catalog": "audiacore-errors audiacore-template serde yaml_serde",
+    "audiacore-logging": "audiacore-core audiacore-errors tracing tracing-subscriber",
+    "audiacore-reconcile": "",
+    "audiacore-config": "audiacore-errors serde toml",
+    "audiacore-host": "audiacore-errors audiacore-sensitive",
+    "audiacore-host-native": "audiacore-host cap-std",
+    "audiacore-events": "audiacore-core audiacore-errors",
+    "audiacore-workflow": "audiacore-errors",
+    "audiacore-time": "audiacore-errors",
+    "audiacore-managed-content": "audiacore-errors audiacore-host audiacore-reconcile",
+    "audiacore-smoke-tests": "",
+}
+DEV = {
+    "audiacore-config": "serde",
+    "audiacore-host-native": "audiacore-sensitive",
+    "audiacore-logging": "audiacore-sensitive",
+    "audiacore-smoke-tests": (
+        "audiacore-core audiacore-errors audiacore-events audiacore-host "
+        "audiacore-host-native audiacore-logging audiacore-managed-content tracing"
+    ),
+}
+
+
+def check_layer_dependencies() -> None:
+    metadata = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--no-deps", "--format-version", "1", "--locked"],
+        cwd=ROOT, text=True,
+    ))
+    packages = {p["name"]: p for p in metadata["packages"]}
+    if packages.keys() != NORMAL.keys():
+        fail(f"workspace packages differ from accepted layers: {sorted(packages.keys() ^ NORMAL.keys())}")
+    for name, package in packages.items():
+        expected = {(dep, "normal", None) for dep in NORMAL[name].split()}
+        expected.update((dep, "dev", None) for dep in DEV.get(name, "").split())
+        if name == "audiacore-host-native":
+            expected.add(("cap-fs-ext", "normal", "cfg(unix)"))
+        actual = {(d["name"], d["kind"] or "normal", d["target"]) for d in package["dependencies"]}
+        if actual != expected:
+            fail(f"{name}: dependency edges differ; missing {expected - actual}; extra {actual - expected}")
+        for dependency in package["dependencies"]:
+            target = packages.get(dependency["name"])
+            if target:
+                if dependency["source"] is not None or Path(dependency.get("path", "")).resolve() != Path(target["manifest_path"]).parent.resolve():
+                    fail(f"{name}: {dependency['name']} must resolve to its workspace package")
+    print("LAYER_DEPENDENCIES_OK")
 
 
 def main() -> None:
@@ -118,6 +175,7 @@ def main() -> None:
         raise SystemExit(1)
 
     print("DIRECT_DEPENDENCY_ADMISSION_OK")
+    check_layer_dependencies()
 
 
 if __name__ == "__main__":
