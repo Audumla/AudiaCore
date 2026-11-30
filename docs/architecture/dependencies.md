@@ -21,13 +21,17 @@ Controls:
 | --- | --- | --- |
 | `cap-std 4.0.3` | capability-relative filesystem implementation | `audiacore-host-native` only |
 | `serde 1.0.229` | typed deserialization | data boundaries only |
-| `serde_json 1.0.151` | explicit mapping values for templates | `audiacore-template` |
-| `toml 1.1.4` | parse already-acquired config content | `audiacore-config` |
+| `serde_json 1.0.154` | explicit mapping values for templates | `audiacore-template` |
+| `toml 1.2.3` | parse already-acquired config content | `audiacore-config` |
 | `yaml_serde 0.10.7` | strict caller-supplied error catalogue parsing | `audiacore-error-catalog` |
 | `tracing 0.1` | structured spans and events | `audiacore-logging`, application-edge smoke test |
 | `tracing-subscriber 0.3` | optional standard formatted logging subscriber and filtering | `audiacore-logging` |
 
 No dependency is retained solely because an historical proof used it.
+
+## Toolchain and maintenance
+
+The build and revalidation toolchain is pinned to Rust 1.100.1; the workspace retains Rust 1.95 as its minimum supported version, with a separate locked Ubuntu compile gate. The November 2026 maintenance review advances serde_json and toml within their existing major versions and updates the immutable cargo-deny action pin to v2.1.5 (cargo-deny 0.22.2). Other direct dependencies retain their existing requirements; exact resolved versions remain in Cargo.lock.
 
 ## Stage 9 source policy
 

@@ -29,8 +29,8 @@ license = "Apache-2.0"
 [workspace.dependencies]
 cap-std = { version = "4.0.3", default-features = false }
 serde = "1.0.229"
-serde_json = "1.0.151"
-toml = { version = "1.1.4", default-features = false, features = ["std", "serde", "parse"] }
+serde_json = "1.0.154"
+toml = { version = "1.2.3", default-features = false, features = ["std", "serde", "parse"] }
 yaml_serde = "0.10.7"
 tracing = "0.1.41"
 tracing-subscriber = { version = "0.3.19", default-features = false, features = ["fmt", "std", "ansi"] }
