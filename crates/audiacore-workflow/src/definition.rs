@@ -1,7 +1,5 @@
-use audiacore_errors::{CodedError, ErrorCode};
-use std::{error::Error, fmt};
-
-const WORKFLOW_ID_EMPTY: ErrorCode = ErrorCode::new("VAL-WORKFLOW-001");
+use crate::WorkflowIdError;
+use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct WorkflowInstanceId(String);
@@ -25,23 +23,6 @@ impl fmt::Display for WorkflowInstanceId {
         f.write_str(&self.0)
     }
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WorkflowIdError;
-
-impl CodedError for WorkflowIdError {
-    fn code(&self) -> ErrorCode {
-        WORKFLOW_ID_EMPTY
-    }
-}
-
-impl fmt::Display for WorkflowIdError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("workflow instance identifier must not be empty")
-    }
-}
-
-impl Error for WorkflowIdError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkflowStatus {

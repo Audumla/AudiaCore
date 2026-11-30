@@ -3,11 +3,10 @@
 //! Callers supply absolute timestamps explicitly. This crate does not read a
 //! clock, sleep, schedule work, spawn tasks, or register global timers.
 
-use std::{collections::BTreeMap, error::Error, fmt};
+mod error;
+pub use error::TimerIdError;
 
-use audiacore_errors::{CodedError, ErrorCode};
-
-const TIMER_ID_EMPTY: ErrorCode = ErrorCode::new("VAL-TIME-001");
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Timestamp(u64);
@@ -55,23 +54,6 @@ impl TimerId {
         &self.0
     }
 }
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TimerIdError;
-
-impl CodedError for TimerIdError {
-    fn code(&self) -> ErrorCode {
-        TIMER_ID_EMPTY
-    }
-}
-
-impl fmt::Display for TimerIdError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("timer identifier must not be empty")
-    }
-}
-
-impl Error for TimerIdError {}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TimerSet {

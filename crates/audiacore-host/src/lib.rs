@@ -3,8 +3,9 @@
 //! This crate defines permission-bearing boundaries only. It never performs
 //! native I/O and does not aggregate facilities into a global host object.
 
-mod file;
-mod process;
+mod error;
+pub mod file;
+pub mod process;
 
 pub use file::{FileAuthorityError, FileHost, FileReadAuthority, FileWriteAuthority};
 pub use process::{

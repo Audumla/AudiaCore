@@ -1,36 +1,8 @@
-use audiacore_errors::{CodedError, ErrorCode};
+pub use crate::error::FileAuthorityError;
 use std::{
     error::Error,
-    fmt,
     path::{Path, PathBuf},
 };
-
-const FILE_ROOT_NOT_ABSOLUTE: ErrorCode = ErrorCode::new("VAL-HOST-FILE-001");
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FileAuthorityError {
-    RootNotAbsolute(PathBuf),
-}
-
-impl CodedError for FileAuthorityError {
-    fn code(&self) -> ErrorCode {
-        match self {
-            Self::RootNotAbsolute(_) => FILE_ROOT_NOT_ABSOLUTE,
-        }
-    }
-}
-
-impl fmt::Display for FileAuthorityError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::RootNotAbsolute(path) => {
-                write!(f, "file authority root must be absolute: {path:?}")
-            }
-        }
-    }
-}
-
-impl Error for FileAuthorityError {}
 
 /// Permission to observe files beneath one explicit root.
 ///

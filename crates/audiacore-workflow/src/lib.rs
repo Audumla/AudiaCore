@@ -9,8 +9,6 @@ mod definition;
 mod error;
 mod instance;
 
-pub use definition::{
-    WorkflowDefinition, WorkflowIdError, WorkflowInstanceId, WorkflowStatus, WorkflowTransition,
-};
-pub use error::WorkflowError;
+pub use definition::{WorkflowDefinition, WorkflowInstanceId, WorkflowStatus, WorkflowTransition};
+pub use error::{WorkflowError, WorkflowIdError};
 pub use instance::{WorkflowInstance, WorkflowReceipt, WorkflowSnapshot};

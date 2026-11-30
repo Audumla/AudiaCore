@@ -1,4 +1,4 @@
-use audiacore_errors::{CodedError, ErrorCode};
+pub use crate::error::ProcessContractError;
 use audiacore_sensitive::Sensitive;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -8,43 +8,6 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
 };
-
-const PROCESS_PROGRAM_NOT_ABSOLUTE: ErrorCode = ErrorCode::new("VAL-HOST-PROCESS-001");
-const PROCESS_CURRENT_DIR_NOT_ABSOLUTE: ErrorCode = ErrorCode::new("VAL-HOST-PROCESS-002");
-const PROCESS_ENVIRONMENT_KEY_EMPTY: ErrorCode = ErrorCode::new("VAL-HOST-PROCESS-003");
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ProcessContractError {
-    ProgramNotAbsolute(PathBuf),
-    CurrentDirNotAbsolute(PathBuf),
-    EmptyEnvironmentKey,
-}
-
-impl CodedError for ProcessContractError {
-    fn code(&self) -> ErrorCode {
-        match self {
-            Self::ProgramNotAbsolute(_) => PROCESS_PROGRAM_NOT_ABSOLUTE,
-            Self::CurrentDirNotAbsolute(_) => PROCESS_CURRENT_DIR_NOT_ABSOLUTE,
-            Self::EmptyEnvironmentKey => PROCESS_ENVIRONMENT_KEY_EMPTY,
-        }
-    }
-}
-
-impl fmt::Display for ProcessContractError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::ProgramNotAbsolute(path) => {
-                write!(f, "process program path must be absolute: {path:?}")
-            }
-            Self::CurrentDirNotAbsolute(path) => {
-                write!(f, "process working directory must be absolute: {path:?}")
-            }
-            Self::EmptyEnvironmentKey => f.write_str("process environment key must not be empty"),
-        }
-    }
-}
-
-impl Error for ProcessContractError {}
 
 /// Permission to launch a bounded set of executable paths.
 ///

@@ -151,4 +151,5 @@ pub(super) fn write_atomic(dir: &Dir, path: &Path, bytes: &[u8]) -> io::Result<(
 }
 
 #[cfg(test)]
+#[path = "../tests/unit/file_store.rs"]
 mod tests;

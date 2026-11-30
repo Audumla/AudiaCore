@@ -3,9 +3,10 @@
 //! Native effects live here behind reusable host contracts. This crate owns no
 //! policy or higher-level runtime semantics.
 
-mod file;
+mod error;
+pub mod file;
 mod file_store;
-mod process;
+pub mod process;
 
 pub use file::{NativeFileHost, NativeHostError};
 pub use process::{NativeProcess, NativeProcessError, NativeProcessHost};
