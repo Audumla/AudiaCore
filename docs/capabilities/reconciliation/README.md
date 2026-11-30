@@ -1,6 +1,6 @@
 # Reconciliation
 
-**Implemented:** `audiacore-reconcile`. [Source and tests](../../../crates/audiacore-reconcile/src/lib.rs)
+**Implemented:** `audiacore-reconcile`. [Source](../../../crates/audiacore-reconcile/src/lib.rs) · [integration tests](../../../crates/audiacore-reconcile/tests/planning.rs)
 
 `plan(desired, observed)` is a pure comparison over optional values `T: Clone + Eq`, returning `ReconcileAction<T>`: `Noop`, `Create(T)`, `Replace(T)`, or `Delete`.
 

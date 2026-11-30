@@ -1,6 +1,6 @@
 # Workflow
 
-**Implemented:** `audiacore-workflow`. [Source and tests](../../../crates/audiacore-workflow/src/lib.rs)
+**Implemented:** `audiacore-workflow`. [Source](../../../crates/audiacore-workflow/src/) · [integration tests](../../../crates/audiacore-workflow/tests/workflow.rs)
 
 Use `WorkflowDefinition` to decide deterministic transitions from current state and an event. `WorkflowInstance` tracks its own lifecycle/status and revision. `WorkflowTransition` describes `Continue`, `Complete`, or `Fail` plus effects **as data**. Snapshot and receipt types expose revision, status and effects.
 

@@ -10,8 +10,9 @@ fail() {
 }
 
 normal_dependencies() {
-  awk '
-    /^\[dependencies\]$/ { in_deps=1; next }
+  local section="${2:-dependencies}"
+  awk -v section="$section" '
+    $0 == "[" section "]" { in_deps=1; next }
     /^\[/ { in_deps=0 }
     in_deps && /^[A-Za-z0-9_-]+[[:space:]]*=/ {
       key=$1; sub(/[[:space:]]*=.*$/, "", key); print key
@@ -23,7 +24,7 @@ assert_dependencies() {
   local manifest="$1"
   local expected="$2"
   local actual
-  actual="$(normal_dependencies "$manifest")"
+  actual="$(normal_dependencies "$manifest" "${3:-dependencies}")"
   [[ "$actual" == "$expected" ]] || fail "$manifest dependencies differ; expected [$expected], found [${actual:-none}]"
 }
 
@@ -47,7 +48,7 @@ for path in .gitignore LICENSE README.md AGENTS.md rust-toolchain.toml \
   docs/architecture/revalidation.md docs/architecture/layer-lock.md \
   docs/architecture/target-state.md docs/architecture/roadmap.md \
   docs/architecture/dependencies.md docs/architecture/stage9-application-assembly.md \
-  tests/smoke/Cargo.toml tests/smoke/foundation.rs tests/smoke/observability.rs \
+  tests/smoke/Cargo.toml tests/smoke/tests/foundation.rs tests/smoke/tests/observability.rs \
   crates/audiacore-logging/Cargo.toml crates/audiacore-logging/src/lib.rs \
   .github/workflows/revalidation.yml; do
   [[ -f "$path" ]] || fail "missing required repository file: $path"
@@ -98,7 +99,7 @@ assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|FileHost|
   "core contains later-layer/effect/runtime semantics" "$core_src"
 for symbol in 'pub struct Application<C>' 'pub struct ExecutionContext' \
   'string_id!(ApplicationId' 'string_id!(ExecutionId' 'string_id!(CorrelationId'; do
-  grep -Fq "$symbol" "$core_src/lib.rs" || fail "core missing $symbol"
+  grep -RFq "$symbol" "$core_src" || fail "core missing $symbol"
 done
 
 # Stable errors: identity/category only.
@@ -110,7 +111,7 @@ fi
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|ErrorDefinition|canonical_message' \
   "stable errors contain presentation/effect semantics" "$errors_src"
 for symbol in 'pub struct ErrorCode' 'pub enum ErrorCategory' 'pub trait CodedError'; do
-  grep -Fq "$symbol" "$errors_src/lib.rs" || fail "stable errors missing $symbol"
+  grep -RFq "$symbol" "$errors_src" || fail "stable errors missing $symbol"
 done
 [[ ! -e crates/audiacore-errors/errors.yaml ]] || fail "stable error identity must not own configured messages"
 
@@ -170,38 +171,38 @@ assert_no_dev_or_build_dependencies "$sensitive_dir/Cargo.toml"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|audiacore-(core|host|config)' \
   "sensitive values contain upward/effect/runtime semantics" "$sensitive_dir/src"
 for symbol in 'pub struct Sensitive<T>' 'pub struct SensitiveKey' 'pub fn redact_text'; do
-  grep -Fq "$symbol" "$sensitive_dir/src/lib.rs" || fail "sensitive values missing $symbol"
+  grep -RFq "$symbol" "$sensitive_dir/src" || fail "sensitive values missing $symbol"
 done
 
 reconcile_manifest="crates/audiacore-reconcile/Cargo.toml"
-reconcile_src="crates/audiacore-reconcile/src/lib.rs"
+reconcile_src="crates/audiacore-reconcile/src"
 assert_no_dev_or_build_dependencies "$reconcile_manifest"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|audiacore-|ErrorCode|CodedError|ResourceId|OwnerId|Ownership|Authority|Policy' \
   "reconcile acquired resource/ownership/effect/policy semantics" "$reconcile_src"
-grep -Fq 'pub enum ReconcileAction<T>' "$reconcile_src" || fail "reconciliation action missing"
-grep -Fq 'pub fn plan<T>' "$reconcile_src" || fail "reconciliation planner missing"
+grep -RFq 'pub enum ReconcileAction<T>' "$reconcile_src" || fail "reconciliation action missing"
+grep -RFq 'pub fn plan<T>' "$reconcile_src" || fail "reconciliation planner missing"
 
 template_manifest="crates/audiacore-template/Cargo.toml"
-template_src="crates/audiacore-template/src/lib.rs"
+template_src="crates/audiacore-template/src"
 assert_dependencies "$template_manifest" "$(printf '%s\n' audiacore-errors serde_json)"
 assert_no_dev_or_build_dependencies "$template_manifest"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|reqwest|audiacore-(core|host|config)' \
   "template contains effects/upward semantics" crates/audiacore-template/src
 for symbol in 'pub struct Template' 'TemplateContext' 'pub fn render'; do
-  grep -Fq "$symbol" "$template_src" || fail "template missing $symbol"
+  grep -RFq "$symbol" "$template_src" || fail "template missing $symbol"
 done
 
 catalog_manifest="crates/audiacore-error-catalog/Cargo.toml"
-catalog_src="crates/audiacore-error-catalog/src/lib.rs"
+catalog_src="crates/audiacore-error-catalog/src"
 assert_dependencies "$catalog_manifest" "$(printf '%s\n' audiacore-errors audiacore-template serde yaml_serde)"
 assert_no_dev_or_build_dependencies "$catalog_manifest"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|reqwest|audiacore-(core|config|host|host-native|events|workflow|time|managed-content)' \
   "error catalogue contains discovery/effects/upward semantics" "$catalog_src"
 for symbol in ErrorDefinition ErrorCatalogue RenderedError ErrorCatalogueError; do
-  grep -Fq "$symbol" "$catalog_src" || fail "error catalogue missing $symbol"
+  grep -RFq "$symbol" "$catalog_src" || fail "error catalogue missing $symbol"
 done
 for op in register_yaml overlay_yaml render; do
-  grep -Fq "pub fn $op" "$catalog_src" || fail "error catalogue missing $op"
+  grep -RFq "pub fn $op" "$catalog_src" || fail "error catalogue missing $op"
 done
 assert_no_match 'kind:[[:space:]]*String|raw.kind|InvalidKind|OnceLock|OnceCell|lazy_static|ErrorRegistry' \
   "error catalogue regained duplicate category/global registry semantics" "$catalog_src"
@@ -210,10 +211,10 @@ echo "FOUNDATION_PRIMITIVES_OK"
 
 # Maintained application-edge observability, restored from Stage 7 proof.
 logging_manifest="crates/audiacore-logging/Cargo.toml"
-logging_src="crates/audiacore-logging/src/lib.rs"
+logging_src="crates/audiacore-logging/src"
 assert_dependencies "$logging_manifest" "$(printf '%s\n' audiacore-core audiacore-errors tracing tracing-subscriber)"
 for symbol in 'pub fn execution_span' 'pub fn log_coded_failure' 'pub fn stderr_subscriber' 'pub fn subscriber_with_writer'; do
-  grep -Fq "$symbol" "$logging_src" || fail "standard logging API missing $symbol"
+  grep -RFq "$symbol" "$logging_src" || fail "standard logging API missing $symbol"
 done
 assert_no_match 'set_global_default|\.try_init\(|\.init\(' \
   "logging library must not initialize global subscriber" "$logging_src"
@@ -221,69 +222,69 @@ assert_no_match 'set_global_default|\.try_init\(|\.init\(' \
 
 # Configuration resolves content already acquired by the caller.
 config_manifest="crates/audiacore-config/Cargo.toml"
-config_src="crates/audiacore-config/src/lib.rs"
+config_src="crates/audiacore-config/src"
 assert_dependencies "$config_manifest" "$(printf '%s\n' audiacore-errors serde toml)"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|reqwest|audiacore-(core|host)|Policy|from_env|from_file|read_to_string' \
   "config acquired source effects/policy/upward semantics" crates/audiacore-config/src
 for symbol in ConfigLayerId ConfigRevision 'ResolvedConfig<T>' ConfigLayers; do
-  grep -Fq "$symbol" "$config_src" || fail "config missing $symbol"
+  grep -RFq "$symbol" "$config_src" || fail "config missing $symbol"
 done
-grep -Fq 'pub fn merge_toml' "$config_src" || fail "in-memory TOML merge missing"
+grep -RFq 'pub fn merge_toml' "$config_src" || fail "in-memory TOML merge missing"
 
 # Host contracts and native adapters.
 host_manifest="crates/audiacore-host/Cargo.toml"
-host_src="crates/audiacore-host/src/lib.rs"
+host_src="crates/audiacore-host/src"
 assert_dependencies "$host_manifest" "$(printf '%s\n' audiacore-errors audiacore-sensitive)"
 assert_no_dev_or_build_dependencies "$host_manifest"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|audiacore-(config|core)|ManagedContent|Recipe|Provider|PackageManager' \
   "host contract contains native/application/content semantics" crates/audiacore-host/src
 for symbol in FileReadAuthority FileWriteAuthority FileHost ProcessAuthority ProcessRequest ProcessStdio ProcessExit ProcessChild ProcessHost; do
-  grep -Fq "$symbol" "$host_src" || fail "host contract missing $symbol"
+  grep -RFq "$symbol" "$host_src" || fail "host contract missing $symbol"
 done
-grep -Fq 'Sensitive<OsString>' "$host_src" || fail "process environment values must be sensitive"
-grep -Fq 'inherit_environment: false' "$host_src" || fail "ambient process environment must default off"
+grep -RFq 'Sensitive<OsString>' "$host_src" || fail "process environment values must be sensitive"
+grep -RFq 'inherit_environment: false' "$host_src" || fail "ambient process environment must default off"
 
 native_manifest="crates/audiacore-host-native/Cargo.toml"
 native_src="crates/audiacore-host-native/src"
 assert_dependencies "$native_manifest" "$(printf '%s\n' audiacore-host cap-std)"
 assert_no_match 'tokio|tracing|serde|reqwest|audiacore-(config|core|errors)|ManagedContent|Recipe|Policy|Provider' \
   "native host contains upward/application/content semantics" "$native_src"
-grep -Fq 'impl FileHost for NativeFileHost' "$native_src/lib.rs" || fail "NativeFileHost missing"
-grep -Fq 'Dir::open_ambient_dir' "$native_src/lib.rs" || fail "native file authority must acquire Dir capability"
-grep -Fq 'dir.read' "$native_src/lib.rs" || fail "native file reads must be capability-relative"
-grep -Fq 'dir.remove_file' "$native_src/lib.rs" || fail "native file removals must be capability-relative"
-grep -Fq 'dir.open_with' "$native_src/file_store.rs" || fail "temporary creation must be capability-relative"
-grep -Fq 'dir.rename' "$native_src/file_store.rs" || fail "atomic rename must be capability-relative"
-for file in "$native_src/lib.rs" "$native_src/file_store.rs"; do
+grep -RFq 'impl FileHost for NativeFileHost' "$native_src/file.rs" || fail "NativeFileHost missing"
+grep -RFq 'Dir::open_ambient_dir' "$native_src/file.rs" || fail "native file authority must acquire Dir capability"
+grep -RFq 'dir.read' "$native_src/file.rs" || fail "native file reads must be capability-relative"
+grep -RFq 'dir.remove_file' "$native_src/file.rs" || fail "native file removals must be capability-relative"
+grep -RFq 'dir.open_with' "$native_src/file_store.rs" || fail "temporary creation must be capability-relative"
+grep -RFq 'dir.rename' "$native_src/file_store.rs" || fail "atomic rename must be capability-relative"
+for file in "$native_src/file.rs" "$native_src/file_store.rs"; do
   if sed '/^#\[cfg(test)\]/,$d' "$file" | grep -Eq 'fs::(canonicalize|read|write|remove_file|symlink_metadata|rename)'; then
     fail "$file reintroduced ambient std::fs target operations"
   fi
 done
-grep -Fq 'impl ProcessHost for NativeProcessHost' "$native_src/process.rs" || fail "NativeProcessHost missing"
-grep -Fq 'command.env_clear()' "$native_src/process.rs" || fail "native process must clear ambient environment by default"
-grep -Fq 'impl Drop for NativeProcess' "$native_src/process.rs" || fail "owned child cleanup missing"
+grep -RFq 'impl ProcessHost for NativeProcessHost' "$native_src/process.rs" || fail "NativeProcessHost missing"
+grep -RFq 'command.env_clear()' "$native_src/process.rs" || fail "native process must clear ambient environment by default"
+grep -RFq 'impl Drop for NativeProcess' "$native_src/process.rs" || fail "owned child cleanup missing"
 
 echo "HOST_BOUNDARIES_OK"
 
 # Reusable capabilities.
 events_manifest="crates/audiacore-events/Cargo.toml"
-events_src="crates/audiacore-events/src/lib.rs"
+events_src="crates/audiacore-events/src"
 assert_dependencies "$events_manifest" "$(printf '%s\n' audiacore-core audiacore-errors)"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|audiacore-(host|config|host-native)' \
   "events contains effects/runtime/config coupling" crates/audiacore-events/src
 for symbol in EventId EventStreamId CausationId EventSequence EventCursor EventPolicy EventEnvelope EventPage EventStream; do
-  grep -Fq "$symbol" "$events_src" || fail "events missing $symbol"
+  grep -RFq "$symbol" "$events_src" || fail "events missing $symbol"
 done
 assert_no_match 'EventBus|EventBroker|Publisher|Subscriber|Subscription|Retry|Scheduler|Transport' \
   "events regained broker/runtime semantics" "$events_src"
 
 workflow_manifest="crates/audiacore-workflow/Cargo.toml"
-workflow_src="crates/audiacore-workflow/src/lib.rs"
+workflow_src="crates/audiacore-workflow/src"
 assert_dependencies "$workflow_manifest" "audiacore-errors"
 assert_no_match 'std::(fs|env|process|net|time)|SystemTime|Instant|tokio|tracing|serde|reqwest|audiacore-(core|events|config|host|host-native)' \
   "workflow contains effects/clock/runtime/upward coupling" crates/audiacore-workflow/src
 for symbol in WorkflowInstanceId WorkflowStatus WorkflowDefinition WorkflowTransition WorkflowInstance WorkflowReceipt WorkflowSnapshot WorkflowError; do
-  grep -Fq "$symbol" "$workflow_src" || fail "workflow missing $symbol"
+  grep -RFq "$symbol" "$workflow_src" || fail "workflow missing $symbol"
 done
 assert_no_match 'Workflow(Store|Repository|Persistence|Scheduler|Manager|Registry)|Retry|Backoff|Compensation|TaskExecutor' \
   "workflow regained persistence/runtime/manager semantics" "$workflow_src"
@@ -294,23 +295,23 @@ assert_dependencies "$time_manifest" "audiacore-errors"
 assert_no_match 'std::(fs|env|process|net|time)|SystemTime|Instant|tokio|tracing|serde|reqwest|audiacore-(core|events|workflow|config|host|host-native)' \
   "time contains effects/clock/runtime/upward coupling" crates/audiacore-time/src
 for symbol in Timestamp Deadline TimerId TimerSet; do
-  grep -Fq "$symbol" "$time_src" || fail "time missing $symbol"
+  grep -RFq "$symbol" "$time_src" || fail "time missing $symbol"
 done
 assert_no_match 'Clock|TimeProvider|TimerManager|TimerRegistry|Scheduler|Task|Sleep|Retry|Backoff' \
   "time regained clock/scheduler/runtime semantics" "$time_src"
 
 managed_manifest="crates/audiacore-managed-content/Cargo.toml"
-managed_src="crates/audiacore-managed-content/src/lib.rs"
+managed_src="crates/audiacore-managed-content/src"
 assert_dependencies "$managed_manifest" "$(printf '%s\n' audiacore-errors audiacore-host audiacore-reconcile)"
 assert_no_dev_or_build_dependencies "$managed_manifest"
 assert_no_match 'std::(fs|env|process|net)|tokio|tracing|serde|reqwest|audiacore-(core|events|workflow|time|config|host-native)|OwnerId|OwnershipMismatch|ContributionId|Policy' \
   "Managed Content whole-file slice contains source/native/ownership/upward semantics" crates/audiacore-managed-content/src
 for symbol in ManagedContentTarget ManagedContentPlan ManagedContentApplyResult ManagedContentError; do
-  grep -Fq "$symbol" "$managed_src" || fail "Managed Content slice missing $symbol"
+  grep -RFq "$symbol" "$managed_src" || fail "Managed Content slice missing $symbol"
 done
-grep -Fq 'reconcile_presence' "$managed_src" || fail "Managed Content planning must delegate to reconcile"
-grep -Fq 'host.write(authority, plan.target().path()' "$managed_src" || fail "Managed Content apply must use plan-bound target"
-grep -Fq 'host.remove(authority, plan.target().path()' "$managed_src" || fail "Managed Content delete must use plan-bound target"
+grep -RFq 'reconcile_presence' "$managed_src" || fail "Managed Content planning must delegate to reconcile"
+grep -RFq 'host.write(authority, plan.target().path()' "$managed_src" || fail "Managed Content apply must use plan-bound target"
+grep -RFq 'host.remove(authority, plan.target().path()' "$managed_src" || fail "Managed Content delete must use plan-bound target"
 assert_no_match 'Parser|Watcher|Scheduler|Retry|Backoff|Cas|CAS|Manager|Registry|Receipt' \
   "Managed Content whole-file slice regained unearned semantics" "$managed_src"
 
@@ -320,16 +321,17 @@ echo "CAPABILITY_LAYERS_OK"
 smoke_manifest="tests/smoke/Cargo.toml"
 assert_dependencies "$smoke_manifest" "$(printf '%s\n' \
   audiacore-core audiacore-errors audiacore-events audiacore-host \
-  audiacore-host-native audiacore-logging audiacore-managed-content tracing)"
-assert_no_dev_or_build_dependencies "$smoke_manifest"
+  audiacore-host-native audiacore-logging audiacore-managed-content tracing)" dev-dependencies
+assert_dependencies "$smoke_manifest" ""
+[[ -z "$(normal_dependencies "$smoke_manifest" build-dependencies)" ]] || fail "smoke tests must not declare build dependencies"
 assert_no_match 'git[[:space:]]*=|registry[[:space:]]*=|version[[:space:]]*=' \
   "smoke tests must consume only workspace path crates" "$smoke_manifest"
-grep -Fq 'Application::new' tests/smoke/foundation.rs || fail "smoke test must exercise Application<C>"
-grep -Fq 'ManagedContentApplyResult::Created' tests/smoke/foundation.rs || fail "smoke test must prove a create effect"
-grep -Fq 'ManagedContentApplyResult::Noop' tests/smoke/foundation.rs || fail "smoke test must prove idempotent noop"
-grep -Fq 'EventStream::new' tests/smoke/foundation.rs || fail "smoke test must exercise the event stream"
-grep -Fq 'execution_span' tests/smoke/observability.rs || fail "smoke test must prove structured tracing"
-grep -Fq 'log_coded_failure' tests/smoke/observability.rs || fail "smoke test must prove coded failure logging"
+grep -RFq 'Application::new' tests/smoke/tests/foundation.rs || fail "smoke test must exercise Application<C>"
+grep -RFq 'ManagedContentApplyResult::Created' tests/smoke/tests/foundation.rs || fail "smoke test must prove a create effect"
+grep -RFq 'ManagedContentApplyResult::Noop' tests/smoke/tests/foundation.rs || fail "smoke test must prove idempotent noop"
+grep -RFq 'EventStream::new' tests/smoke/tests/foundation.rs || fail "smoke test must exercise the event stream"
+grep -RFq 'execution_span' tests/smoke/tests/observability.rs || fail "smoke test must prove structured tracing"
+grep -RFq 'log_coded_failure' tests/smoke/tests/observability.rs || fail "smoke test must prove coded failure logging"
 
 echo "SMOKE_COMPOSITION_OK"
 
@@ -339,11 +341,11 @@ assert_no_match 'set_global_default|tracing_subscriber::.*\.init\(|tracing_subsc
 assert_no_match 'ServiceRegistry|ProviderRegistry|PolicyRegistry|ServiceLocator|DependencyContainer|GlobalRuntime|GlobalContext' \
   "registry/container semantics returned" crates/*/src
 
-grep -Fq 'Sources provide data' docs/architecture/layer-lock.md || fail "governing layer rule missing"
-grep -Fq 'no current application-assembly crate' docs/architecture/layer-lock.md || fail "application assembly boundary missing"
-grep -Fq 'Application assembly' docs/architecture/target-state.md || fail "target application assembly missing"
-grep -Fq 'External component sourcing' docs/architecture/target-state.md || fail "target external sourcing missing"
-grep -Fq 'Managed package lifecycle' docs/architecture/target-state.md || fail "target package lifecycle missing"
-grep -Fq 'Managed Content partial/structured ownership' docs/architecture/target-state.md || fail "target Managed Content expansion missing"
+grep -RFq 'Sources provide data' docs/architecture/layer-lock.md || fail "governing layer rule missing"
+grep -RFq 'no current application-assembly crate' docs/architecture/layer-lock.md || fail "application assembly boundary missing"
+grep -RFq 'Application assembly' docs/architecture/target-state.md || fail "target application assembly missing"
+grep -RFq 'External component sourcing' docs/architecture/target-state.md || fail "target external sourcing missing"
+grep -RFq 'Managed package lifecycle' docs/architecture/target-state.md || fail "target package lifecycle missing"
+grep -RFq 'Managed Content partial/structured ownership' docs/architecture/target-state.md || fail "target Managed Content expansion missing"
 
 echo "AUDIACORE_REVALIDATION_OK"

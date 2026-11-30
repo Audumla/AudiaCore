@@ -1,6 +1,6 @@
 # Messaging and events
 
-**Implemented now:** `audiacore-events`, a caller-owned ordered in-memory event stream. [Source and tests](../../../crates/audiacore-events/src/lib.rs)
+**Implemented now:** `audiacore-events`, a caller-owned ordered in-memory event stream. [Source](../../../crates/audiacore-events/src/) · [integration tests](../../../crates/audiacore-events/tests/stream.rs)
 
 Use `EventStream<E>` with `EventStreamId` and `EventPolicy`; append events using `EventId`, `CorrelationId`, and optional `CausationId`. Read via `iter()` or `page_after(EventCursor, limit)`. Sequence numbers are monotonic. Bounded retention can expire old cursors.
 

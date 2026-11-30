@@ -6,7 +6,7 @@
 
 ## Verified current AudiaCore evidence
 
-- [Events implementation](../../../../crates/audiacore-events/src/lib.rs) proves `EventEnvelope<E>`, `EventId`, `EventStreamId`, correlation/causation, monotonic ordering, bounded in-memory retention, and cursor paging.
+- [Events implementation](../../../../crates/audiacore-events/src/stream.rs) proves `EventEnvelope<E>`, `EventId`, `EventStreamId`, correlation/causation, monotonic ordering, bounded in-memory retention, and cursor paging.
 - [Layer lock](../../../architecture/layer-lock.md) explicitly excludes a broker/queue from the current implementation.
 - [Core boundary](../../../architecture/core-capabilities.md) establishes a **single** future messaging model with external protocol implementations.
 - No queue acknowledgement, leased delivery, consumer subscriptions, broker transport, or durable store are currently proved in this repository.
