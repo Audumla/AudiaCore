@@ -175,3 +175,47 @@ VAL-TEST-002:
             .is_some()
     );
 }
+
+#[test]
+fn library_mapping_enforces_unique_keys_and_string_fields() {
+    for yaml in [
+        "VAL-THING-001: {message: first, message: second, resolution: fix}",
+        "VAL-THING-001: {message: 123, resolution: fix}",
+        "VAL-THING-001: {message: true, resolution: fix}",
+        "VAL-THING-001: {message: text, resolution: false}",
+        "1: {message: text, resolution: fix}",
+        "[]",
+    ] {
+        let mut catalogue = ErrorCatalogue::new();
+        catalogue.register_yaml("existing", BASE).unwrap();
+        assert!(
+            matches!(
+                catalogue.register_yaml("invalid", yaml),
+                Err(ErrorCatalogueError::InvalidYaml { .. })
+            ),
+            "{yaml}"
+        );
+        assert!(
+            catalogue
+                .definition(ErrorCode::new("CON-EXAMPLE-002"))
+                .is_some()
+        );
+        assert!(
+            catalogue
+                .definition(ErrorCode::new("VAL-THING-001"))
+                .is_none()
+        );
+    }
+    let mut catalogue = ErrorCatalogue::new();
+    catalogue
+        .register_yaml(
+            "quoted",
+            r#"VAL-THING-001: {message: "123", resolution: "true"}"#,
+        )
+        .unwrap();
+    let rendered = catalogue
+        .render(ErrorCode::new("VAL-THING-001"), &TemplateContext::new())
+        .unwrap();
+    assert_eq!(rendered.message(), "123");
+    assert_eq!(rendered.resolution(), "true");
+}

@@ -54,8 +54,8 @@ rather than maintaining speculative APIs.
 The final small contract slice binds Managed Content observations and plans
 to their requested path/root, rejects ambiguous parent-directory requests
 rather than normalizing them, and validates the existing narrow template
-grammar. Configuration fingerprint sensitivity is documented. No new
-dependencies or infrastructure are required.
+grammar. The unused configuration fingerprint has been removed; ordered
+layer provenance remains.
 
 Native/WASM target qualification is deferred until a concrete consumer
 requires the additional target. Compilation alone does not prove browser
@@ -63,9 +63,10 @@ behavior; do not introduce a WASM runtime or browser framework for this.
 Native adapters remain native-specific.
 
 Proceed to a production consumer rather than further speculative foundation
-expansion. At bootstrap, qualify Figment and config-rs against actual
-resolution and acquisition needs; reassess whether the current exact-input
-fingerprint has a consumer before retaining or extending it. Use the
+expansion. The targeted [library compatibility proof](dependencies.md#standard-implementation-qualification-november-2026)
+found neither Figment nor config-rs to be a drop-in resolution replacement.
+At bootstrap, qualify source acquisition against actual needs. Do not reintroduce configuration fingerprints
+without a demonstrated identity requirement. Use the
 [reuse-first dependency policy](dependencies.md#reuse-first-admission).
 
 ## Next implementation checkpoint — greenfield application/bootstrap

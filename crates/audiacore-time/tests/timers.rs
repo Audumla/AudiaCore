@@ -67,3 +67,9 @@ fn timer_identifier_validation_has_stable_error_identity() {
     let error = TimerId::new(" ").unwrap_err();
     assert_eq!(error.code().as_str(), "VAL-TIME-001");
 }
+
+#[test]
+fn default_and_new_are_empty_timer_sets() {
+    assert_eq!(TimerSet::default(), TimerSet::new());
+    assert_eq!(TimerSet::default().next_deadline(), None);
+}

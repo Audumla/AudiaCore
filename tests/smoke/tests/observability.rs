@@ -1,7 +1,3 @@
-mod common;
-
-use common::TempRoot;
-
 use std::{
     error::Error,
     fs,
@@ -34,7 +30,7 @@ impl Write for Capture {
 #[test]
 fn logging_wraps_real_managed_content_effects_with_correlated_evidence()
 -> Result<(), Box<dyn Error>> {
-    let root = TempRoot::new()?;
+    let root = tempfile::tempdir()?;
     let app = Application::new(ApplicationId::new("log-smoke")?, NativeFileHost);
     let execution = ExecutionContext::new(
         ExecutionId::new("exec-log")?,

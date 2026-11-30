@@ -204,20 +204,17 @@ impl<E> EventStream<E> {
             });
         }
 
-        let events = self
-            .events
-            .iter()
-            .filter(|event| event.sequence().get() > cursor.get())
-            .take(limit)
-            .collect::<Vec<_>>();
+        // Retained sequences are contiguous; the checks above bound this
+        // offset by the retained length, including on 32-bit targets.
+        let start = usize::try_from(cursor.get() - (oldest.get() - 1))
+            .expect("validated cursor is within retained length");
+        let end = start.saturating_add(limit).min(self.events.len());
+        let events = self.events.range(start..end).collect::<Vec<_>>();
         let next_cursor = events
             .last()
             .map(|event| EventCursor::from_sequence(event.sequence()))
             .unwrap_or(cursor);
-        let has_more = self
-            .events
-            .iter()
-            .any(|event| event.sequence().get() > next_cursor.get());
+        let has_more = end < self.events.len();
 
         Ok(EventPage {
             events,

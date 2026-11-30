@@ -55,17 +55,14 @@ impl TimerId {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TimerSet {
     timers: BTreeMap<TimerId, Deadline>,
 }
 
-#[allow(clippy::new_without_default)]
 impl TimerSet {
     pub fn new() -> Self {
-        Self {
-            timers: BTreeMap::new(),
-        }
+        Self::default()
     }
 
     pub fn arm(&mut self, id: TimerId, deadline: Deadline) -> Option<Deadline> {

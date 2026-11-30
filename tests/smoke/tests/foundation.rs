@@ -1,7 +1,3 @@
-mod common;
-
-use common::TempRoot;
-
 use std::{
     error::Error,
     fs,
@@ -29,7 +25,7 @@ struct SmokeComposition {
 
 #[test]
 fn foundation_composes_across_crates() -> Result<(), Box<dyn Error>> {
-    let root = TempRoot::new()?;
+    let root = tempfile::tempdir()?;
     let target_path = root.path().join("state.bin");
 
     let composition = SmokeComposition {
@@ -127,7 +123,7 @@ fn foundation_composes_across_crates() -> Result<(), Box<dyn Error>> {
 #[test]
 fn native_stale_create_preserves_external_content() -> Result<(), Box<dyn Error>> {
     use audiacore_errors::CodedError;
-    let root = TempRoot::new()?;
+    let root = tempfile::tempdir()?;
     let host = NativeFileHost;
     let reader = FileReadAuthority::new(root.path())?;
     let writer = FileWriteAuthority::new(root.path())?;
@@ -145,7 +141,7 @@ fn native_stale_create_preserves_external_content() -> Result<(), Box<dyn Error>
 fn smoke_roots_are_unique_and_independently_owned() -> Result<(), Box<dyn Error>> {
     let mut roots = std::thread::scope(|scope| {
         (0..32)
-            .map(|_| scope.spawn(TempRoot::new))
+            .map(|_| scope.spawn(tempfile::tempdir))
             .collect::<Vec<_>>()
             .into_iter()
             .map(|task| task.join().unwrap())
@@ -167,8 +163,8 @@ fn smoke_roots_are_unique_and_independently_owned() -> Result<(), Box<dyn Error>
 #[test]
 fn native_observation_cannot_be_applied_to_another_root() -> Result<(), Box<dyn Error>> {
     use audiacore_errors::CodedError;
-    let first = TempRoot::new()?;
-    let second = TempRoot::new()?;
+    let first = tempfile::tempdir()?;
+    let second = tempfile::tempdir()?;
     let host = NativeFileHost;
     let target = Path::new("state.bin");
     for root in [&first, &second] {

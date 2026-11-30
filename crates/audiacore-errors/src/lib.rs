@@ -56,31 +56,8 @@ impl ErrorCode {
     }
 
     pub fn category(self) -> ErrorCategory {
-        if self.0.starts_with("VAL-") {
-            ErrorCategory::Validation
-        } else if self.0.starts_with("CON-") {
-            ErrorCategory::Constraint
-        } else if self.0.starts_with("RES-") {
-            ErrorCategory::Resource
-        } else if self.0.starts_with("IO-") {
-            ErrorCategory::Io
-        } else if self.0.starts_with("NET-") {
-            ErrorCategory::Network
-        } else if self.0.starts_with("TO-") {
-            ErrorCategory::Timeout
-        } else if self.0.starts_with("EXT-") {
-            ErrorCategory::External
-        } else if self.0.starts_with("CFG-") {
-            ErrorCategory::Configuration
-        } else if self.0.starts_with("VER-") {
-            ErrorCategory::Version
-        } else if self.0.starts_with("INT-") {
-            ErrorCategory::Internal
-        } else if self.0.starts_with("UNS-") {
-            ErrorCategory::Unsupported
-        } else {
-            unreachable!("ErrorCode::new validates category prefixes")
-        }
+        let (prefix, _) = self.0.split_once('-').expect("validated error code");
+        prefix_category(prefix.as_bytes()).expect("validated category")
     }
 }
 
@@ -122,7 +99,7 @@ const fn valid_code(code: &str) -> bool {
     if previous_hyphen || first_hyphen == bytes.len() || last_hyphen == first_hyphen {
         return false;
     }
-    if !valid_prefix(bytes, first_hyphen) {
+    if prefix_category(bytes.split_at(first_hyphen).0).is_none() {
         return false;
     }
 
@@ -161,31 +138,19 @@ const fn valid_code(code: &str) -> bool {
     true
 }
 
-const fn valid_prefix(bytes: &[u8], length: usize) -> bool {
-    prefix_eq(bytes, length, b"VAL")
-        || prefix_eq(bytes, length, b"CON")
-        || prefix_eq(bytes, length, b"RES")
-        || prefix_eq(bytes, length, b"IO")
-        || prefix_eq(bytes, length, b"NET")
-        || prefix_eq(bytes, length, b"TO")
-        || prefix_eq(bytes, length, b"EXT")
-        || prefix_eq(bytes, length, b"CFG")
-        || prefix_eq(bytes, length, b"VER")
-        || prefix_eq(bytes, length, b"INT")
-        || prefix_eq(bytes, length, b"UNS")
-}
-
-const fn prefix_eq(bytes: &[u8], length: usize, prefix: &[u8]) -> bool {
-    if length != prefix.len() {
-        return false;
+const fn prefix_category(prefix: &[u8]) -> Option<ErrorCategory> {
+    match prefix {
+        b"VAL" => Some(ErrorCategory::Validation),
+        b"CON" => Some(ErrorCategory::Constraint),
+        b"RES" => Some(ErrorCategory::Resource),
+        b"IO" => Some(ErrorCategory::Io),
+        b"NET" => Some(ErrorCategory::Network),
+        b"TO" => Some(ErrorCategory::Timeout),
+        b"EXT" => Some(ErrorCategory::External),
+        b"CFG" => Some(ErrorCategory::Configuration),
+        b"VER" => Some(ErrorCategory::Version),
+        b"INT" => Some(ErrorCategory::Internal),
+        b"UNS" => Some(ErrorCategory::Unsupported),
+        _ => None,
     }
-
-    let mut index = 0;
-    while index < length {
-        if bytes[index] != prefix[index] {
-            return false;
-        }
-        index += 1;
-    }
-    true
 }

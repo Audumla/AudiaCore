@@ -2,11 +2,8 @@ use super::ErrorDefinition;
 use crate::ErrorCatalogueError;
 use audiacore_errors::ErrorCode;
 use audiacore_template::Template;
-use serde::{
-    Deserialize, Deserializer,
-    de::{self, MapAccess, Visitor},
-};
-use std::{collections::BTreeMap, fmt};
+use serde::Deserialize;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -15,48 +12,15 @@ struct RawDefinition {
     resolution: String,
 }
 
-struct RawCatalogue(BTreeMap<String, RawDefinition>);
-
-impl<'de> Deserialize<'de> for RawCatalogue {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct CatalogueVisitor;
-
-        impl<'de> Visitor<'de> for CatalogueVisitor {
-            type Value = RawCatalogue;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("a mapping of stable error codes to complete definitions")
-            }
-
-            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-            where
-                A: MapAccess<'de>,
-            {
-                let mut definitions = BTreeMap::new();
-                while let Some((code, definition)) = map.next_entry::<String, RawDefinition>()? {
-                    if definitions.insert(code.clone(), definition).is_some() {
-                        return Err(de::Error::custom(format!(
-                            "duplicate error definition for {code}"
-                        )));
-                    }
-                }
-                Ok(RawCatalogue(definitions))
-            }
-        }
-
-        deserializer.deserialize_map(CatalogueVisitor)
-    }
-}
-
 pub(super) fn parse_layer(
     source: &str,
     yaml: &str,
 ) -> Result<BTreeMap<String, ErrorDefinition>, ErrorCatalogueError> {
-    let RawCatalogue(raw) =
-        yaml_serde::from_str(yaml).map_err(|error| ErrorCatalogueError::InvalidYaml {
+    // Mapping rejects duplicate keys; typed deserialization from Value
+    // also rejects non-string scalars rather than coercing them into text.
+    let raw: BTreeMap<String, RawDefinition> = yaml_serde::from_str::<yaml_serde::Mapping>(yaml)
+        .and_then(|mapping| yaml_serde::from_value(yaml_serde::Value::Mapping(mapping)))
+        .map_err(|error| ErrorCatalogueError::InvalidYaml {
             source_name: source.to_owned(),
             source: error,
         })?;

@@ -1,3 +1,4 @@
+use crate::error::FileOperationError;
 use std::{
     io::{self, Write},
     path::{Path, PathBuf},
@@ -12,7 +13,14 @@ static TEMP_COUNTER: AtomicU64 = AtomicU64::new(1);
 const TEMP_CREATE_ATTEMPTS: usize = 32;
 
 fn io_error(operation: &'static str, path: &Path, source: io::Error) -> io::Error {
-    io::Error::new(source.kind(), format!("{operation} {path:?}: {source}"))
+    io::Error::new(
+        source.kind(),
+        FileOperationError {
+            operation,
+            path: path.to_owned(),
+            source,
+        },
+    )
 }
 
 fn temporary_path(path: &Path, id: u64) -> io::Result<PathBuf> {
