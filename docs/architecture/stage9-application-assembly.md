@@ -61,7 +61,7 @@ Application<AudiagenticComposition>
         +-- BootstrapState
         |     +-- NativeFileHost
         |     +-- explicit file authorities
-        |     +-- ManagedContentTarget
+        |     +-- ManagedContentTarget (historical; now standard Path/PathBuf)
         |     +-- observe/plan/apply/verify
         |
         +-- EventStream<BootstrapEvent>

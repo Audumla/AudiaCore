@@ -22,4 +22,4 @@ mod plan;
 
 pub use apply::{ManagedContentApplyResult, apply, observe};
 pub use error::ManagedContentError;
-pub use plan::{ManagedContentPlan, ManagedContentTarget, plan};
+pub use plan::{ManagedContentObservation, ManagedContentPlan, plan};

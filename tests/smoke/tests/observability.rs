@@ -16,9 +16,7 @@ use audiacore_host_native::NativeFileHost;
 use audiacore_logging::{
     LogLevelFilter, execution_span, log_coded_failure, subscriber_with_writer,
 };
-use audiacore_managed_content::{
-    ManagedContentApplyResult, ManagedContentTarget, apply, observe, plan,
-};
+use audiacore_managed_content::{ManagedContentApplyResult, apply, observe, plan};
 
 #[derive(Clone)]
 struct Capture(Arc<Mutex<Vec<u8>>>);
@@ -44,7 +42,7 @@ fn logging_wraps_real_managed_content_effects_with_correlated_evidence()
     );
     let reader = FileReadAuthority::new(root.path())?;
     let writer = FileWriteAuthority::new(root.path())?;
-    let target = ManagedContentTarget::new(root.path().join("state.bin"));
+    let target = root.path().join("state.bin");
 
     let output = Arc::new(Mutex::new(Vec::new()));
     let captured = output.clone();
@@ -56,21 +54,20 @@ fn logging_wraps_real_managed_content_effects_with_correlated_evidence()
         let _enter = span.enter();
 
         let before = observe(app.composition(), &reader, &target)?;
-        let planned = plan(&target, &before, &Some(b"desired".to_vec()));
+        let planned = plan(before, &Some(b"secret-data".to_vec()));
         let result = apply(app.composition(), &reader, &writer, &planned)?;
         assert_eq!(result, ManagedContentApplyResult::Created);
         tracing::info!(operation = "managed_content.apply", result = ?result, "operation completed");
 
         // A path outside the delegated root must fail without revealing native error text.
-        let denied = ManagedContentTarget::new(root.path().join("..").join("denied.bin"));
-        let impossible = plan(&denied, &None, &Some(b"secret-data".to_vec()));
-        let failure = apply(app.composition(), &reader, &writer, &impossible).unwrap_err();
+        let denied = root.path().join("..").join("denied.bin");
+        let failure = observe(app.composition(), &reader, &denied).unwrap_err();
         assert_eq!(failure.code().as_str(), "IO-MCONTENT-001");
-        log_coded_failure(app.id(), &execution, "managed_content.apply", &failure);
+        log_coded_failure(app.id(), &execution, "managed_content.observe", &failure);
         Ok(())
     })?;
 
-    assert_eq!(fs::read(root.path().join("state.bin"))?, b"desired");
+    assert_eq!(fs::read(root.path().join("state.bin"))?, b"secret-data");
     let log = String::from_utf8(output.lock().unwrap().clone())?;
     for needle in [
         "audiacore.execution",
@@ -80,6 +77,7 @@ fn logging_wraps_real_managed_content_effects_with_correlated_evidence()
         "result=Created",
         "error_code=\"IO-MCONTENT-001\"",
         "operation=\"managed_content.apply\"",
+        "operation=\"managed_content.observe\"",
     ] {
         assert!(log.contains(needle), "missing {needle} in: {log}");
     }

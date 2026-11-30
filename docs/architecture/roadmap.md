@@ -51,27 +51,22 @@ review guards, not proof of semantics. Retain the smallest implementation,
 remove unearned constructs, and record valid deferred or external requirements
 rather than maintaining speculative APIs.
 
-Remaining qualification work, before expanding the foundation:
+The final small contract slice binds Managed Content observations and plans
+to their requested path/root, rejects ambiguous parent-directory requests
+rather than normalizing them, and validates the existing narrow template
+grammar. Configuration fingerprint sensitivity is documented. No new
+dependencies or infrastructure are required.
 
-1. Close the current contract gaps: bind Managed Content plans to the intended
-   resource and authority scope (without claiming physical file identity or
-   atomic conditional mutation); validate the existing narrow dotted-path
-   template grammar; document that exact-input configuration fingerprints may
-   disclose information about low-entropy secrets and must not be published as
-   safe metadata. Keep credential resolution for bootstrap.
-2. Qualify existing crates for native and `wasm32-unknown-unknown` compilation
-   wherever their semantics permit. Record the actual target support and
-   isolate native-only dependencies. Compile success is not behavioral
-   equivalence; qualify browser execution when a concrete browser consumer
-   needs it. No WASM runtime, browser framework or new abstraction is implied.
-3. Clarify native and relative path interpretation, symlink handling,
-   containment, and the scope of existing read/write authority before adding
-   filesystem operations. Review existing atomicity and durability guarantees
-   without exposing internal mechanisms.
+Native/WASM target qualification is deferred until a concrete consumer
+requires the additional target. Compilation alone does not prove browser
+behavior; do not introduce a WASM runtime or browser framework for this.
+Native adapters remain native-specific.
 
-Keep this pass limited to existing contracts and qualification. Use the
-[reuse-first dependency policy](dependencies.md#reuse-first-admission);
-do not add speculative APIs, frameworks or new crates.
+Proceed to a production consumer rather than further speculative foundation
+expansion. At bootstrap, qualify Figment and config-rs against actual
+resolution and acquisition needs; reassess whether the current exact-input
+fingerprint has a consumer before retaining or extending it. Use the
+[reuse-first dependency policy](dependencies.md#reuse-first-admission).
 
 ## Next implementation checkpoint — greenfield application/bootstrap
 
@@ -103,7 +98,8 @@ each missing primitive. A separate planning application owns its planning,
 repository, collection and persistence semantics; it is not part of AudiaCore.
 
 - First candidates: scoped directory enumeration and metadata inspection,
-  directory creation and empty-directory removal. Extend existing host
+  directory creation and empty-directory removal. Delegate to cap-std's existing
+  Dir::read_dir, metadata, symlink_metadata, create_dir and remove_dir; extend existing host
   ownership only where necessary; do not require unrelated implementations
   to implement operations they do not use. Establish discovery authority
   explicitly; do not silently broaden existing grants.
@@ -113,8 +109,8 @@ repository, collection and persistence semantics; it is not part of AudiaCore.
 - Retain existing native atomic replacement, staging, synchronization and
   permission behavior. Add exclusive creation or other individual operations
   only for a demonstrated requirement.
-- Qualify advisory coordination using standard Rust file locking or maintained
-  libraries before adding any shared contract. Advisory locks coordinate
+- Use standard Rust File::lock/try_lock and handle ownership for advisory
+  coordination where needed; qualify before adding any shared contract. Advisory locks coordinate
   cooperating participants only. Defer conditional replace/remove until the
   required guarantee can be proved; observation followed by mutation is not
   atomic compare-and-swap.

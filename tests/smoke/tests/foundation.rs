@@ -2,15 +2,17 @@ mod common;
 
 use common::TempRoot;
 
-use std::{error::Error, fs};
+use std::{
+    error::Error,
+    fs,
+    path::{Path, PathBuf},
+};
 
 use audiacore_core::{Application, ApplicationId, CorrelationId};
 use audiacore_events::{EventId, EventPolicy, EventStream, EventStreamId};
 use audiacore_host::{FileReadAuthority, FileWriteAuthority};
 use audiacore_host_native::NativeFileHost;
-use audiacore_managed_content::{
-    ManagedContentApplyResult, ManagedContentTarget, apply, observe, plan,
-};
+use audiacore_managed_content::{ManagedContentApplyResult, apply, observe, plan};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SmokeEvent {
@@ -21,7 +23,7 @@ struct SmokeComposition {
     host: NativeFileHost,
     read_authority: FileReadAuthority,
     write_authority: FileWriteAuthority,
-    target: ManagedContentTarget,
+    target: PathBuf,
     events: EventStream<SmokeEvent>,
 }
 
@@ -34,7 +36,7 @@ fn foundation_composes_across_crates() -> Result<(), Box<dyn Error>> {
         host: NativeFileHost,
         read_authority: FileReadAuthority::new(root.path())?,
         write_authority: FileWriteAuthority::new(root.path())?,
-        target: ManagedContentTarget::new(&target_path),
+        target: target_path.clone(),
         events: EventStream::new(
             EventStreamId::new("foundation-smoke")?,
             EventPolicy::unbounded(),
@@ -53,9 +55,9 @@ fn foundation_composes_across_crates() -> Result<(), Box<dyn Error>> {
             &composition.read_authority,
             &composition.target,
         )?;
-        assert_eq!(observed, None);
+        assert_eq!(observed.contents(), None);
 
-        let create = plan(&composition.target, &observed, &desired);
+        let create = plan(observed, &desired);
         let first = apply(
             &composition.host,
             &composition.read_authority,
@@ -77,9 +79,9 @@ fn foundation_composes_across_crates() -> Result<(), Box<dyn Error>> {
             &composition.read_authority,
             &composition.target,
         )?;
-        assert_eq!(observed, desired);
+        assert_eq!(observed.contents(), desired.as_deref());
 
-        let noop = plan(&composition.target, &observed, &desired);
+        let noop = plan(observed, &desired);
         let second = apply(
             &composition.host,
             &composition.read_authority,
@@ -129,9 +131,9 @@ fn native_stale_create_preserves_external_content() -> Result<(), Box<dyn Error>
     let host = NativeFileHost;
     let reader = FileReadAuthority::new(root.path())?;
     let writer = FileWriteAuthority::new(root.path())?;
-    let target = ManagedContentTarget::new("state.bin");
-    let observed = observe(&host, &reader, &target)?;
-    let planned = plan(&target, &observed, &Some(b"desired".to_vec()));
+    let target = Path::new("state.bin");
+    let observed = observe(&host, &reader, target)?;
+    let planned = plan(observed, &Some(b"desired".to_vec()));
     fs::write(root.path().join("state.bin"), b"external")?;
     let error = apply(&host, &reader, &writer, &planned).unwrap_err();
     assert_eq!(error.code().as_str(), "CON-MCONTENT-001");
@@ -159,5 +161,31 @@ fn smoke_roots_are_unique_and_independently_owned() -> Result<(), Box<dyn Error>
     drop(removed);
     assert!(!removed_path.exists());
     assert!(roots.iter().all(|root| root.path().is_dir()));
+    Ok(())
+}
+
+#[test]
+fn native_observation_cannot_be_applied_to_another_root() -> Result<(), Box<dyn Error>> {
+    use audiacore_errors::CodedError;
+    let first = TempRoot::new()?;
+    let second = TempRoot::new()?;
+    let host = NativeFileHost;
+    let target = Path::new("state.bin");
+    for root in [&first, &second] {
+        fs::write(root.path().join(target), b"same")?;
+    }
+    let observed = observe(&host, &FileReadAuthority::new(first.path())?, target)?;
+    let planned = plan(observed, &Some(b"changed".to_vec()));
+    let failure = apply(
+        &host,
+        &FileReadAuthority::new(second.path())?,
+        &FileWriteAuthority::new(second.path())?,
+        &planned,
+    )
+    .unwrap_err();
+    assert_eq!(failure.code().as_str(), "CON-MCONTENT-002");
+    for root in [&first, &second] {
+        assert_eq!(fs::read(root.path().join(target))?, b"same");
+    }
     Ok(())
 }

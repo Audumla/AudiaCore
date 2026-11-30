@@ -4,6 +4,9 @@ VAL-TEMPLATE-001:
 VAL-TEMPLATE-002:
   message: "Template placeholder is not closed."
   resolution: "Close every '{' template placeholder with '}'."
+VAL-TEMPLATE-003:
+  message: "Invalid template placeholder syntax."
+  resolution: "Use balanced braces around non-empty dotted mapping keys without whitespace or nested braces."
 RES-TEMPLATE-001:
   message: "Template value is missing."
   resolution: "Provide every value required by the configured dotted paths before rendering."

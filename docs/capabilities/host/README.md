@@ -14,6 +14,14 @@ Applications can supply another implementation of the narrow host traits without
 
 ## Native effect guarantees
 
+File requests use ordinary Rust paths, either relative to the authorised root
+or absolute beneath it. Parent-directory components are rejected rather than
+lexically collapsed (including paths through symlinks). Root/prefix components
+inside relative requests and targets without a file name are rejected. The
+root is an explicit trusted path, not a pinned directory identity. Actual
+filesystem containment remains with cap-std; path syntax validation alone
+is not a security boundary.
+
 The native adapter creates Unix staging files with mode at most 0600 (subject to
 umask) and preserves existing ordinary rwx mode bits on regular-file replacement.
 It does not copy ownership, set-ID bits, extended attributes, ACLs, or other inode

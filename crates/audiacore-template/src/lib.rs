@@ -25,8 +25,11 @@ impl Template {
         let mut parts = Vec::new();
         let mut cursor = 0;
 
-        while let Some(relative_start) = source[cursor..].find('{') {
+        while let Some(relative_start) = source[cursor..].find(['{', '}']) {
             let start = cursor + relative_start;
+            if source.as_bytes()[start] == b'}' {
+                return Err(TemplateError::InvalidPlaceholder);
+            }
             if start > cursor {
                 parts.push(Part::Literal(source[cursor..start].to_owned()));
             }
@@ -39,6 +42,14 @@ impl Template {
             let path = source[slot_start..end].trim();
             if path.is_empty() {
                 return Err(TemplateError::EmptySlot);
+            }
+            if path.split('.').any(|key| {
+                key.is_empty()
+                    || key
+                        .chars()
+                        .any(|c| c.is_whitespace() || c == '{' || c == '}')
+            }) {
+                return Err(TemplateError::InvalidPlaceholder);
             }
             parts.push(Part::Slot(path.to_owned()));
             cursor = end + 1;

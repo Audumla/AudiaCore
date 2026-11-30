@@ -36,9 +36,9 @@ fn outside_authority(root: &Path, path: &Path) -> NativeHostError {
     }
 }
 
-/// Convert caller path syntax into a normalized path relative to the granted
-/// root. `cap_std::fs::Dir` remains the effect-time containment boundary.
-fn relative_target(root: &Path, path: &Path) -> Result<PathBuf, NativeHostError> {
+/// Accept only unambiguous paths under the given root. Dir resolves symlinks
+/// and enforces containment at effect time.
+fn relative_target<'a>(root: &Path, path: &'a Path) -> Result<&'a Path, NativeHostError> {
     let candidate = if path.is_absolute() {
         path.strip_prefix(root)
             .map_err(|_| outside_authority(root, path))?
@@ -46,22 +46,17 @@ fn relative_target(root: &Path, path: &Path) -> Result<PathBuf, NativeHostError>
         path
     };
 
-    let mut relative = PathBuf::new();
-    for component in candidate.components() {
-        match component {
-            Component::CurDir => {}
-            Component::Normal(part) => relative.push(part),
-            Component::ParentDir => {
-                if !relative.pop() {
-                    return Err(outside_authority(root, path));
-                }
-            }
-            Component::RootDir | Component::Prefix(_) => {
-                return Err(outside_authority(root, path));
-            }
-        }
+    if path.components().any(|part| part == Component::ParentDir)
+        || candidate
+            .components()
+            .any(|part| !matches!(part, Component::Normal(_) | Component::CurDir))
+    {
+        return Err(outside_authority(root, path));
     }
-    Ok(relative)
+    if candidate.file_name().is_none() {
+        return Err(NativeHostError::MissingFileName(root.join(candidate)));
+    }
+    Ok(candidate)
 }
 
 fn display_target(root: &Path, relative: &Path) -> PathBuf {
@@ -89,10 +84,6 @@ fn ensure_parent_directory(
 }
 
 fn inspect_write_target(dir: &Dir, relative: &Path, display: &Path) -> Result<(), NativeHostError> {
-    if relative.file_name().is_none() {
-        return Err(NativeHostError::MissingFileName(display.to_path_buf()));
-    }
-
     match dir.symlink_metadata(relative) {
         Ok(metadata) if metadata.file_type().is_symlink() => Err(
             NativeHostError::SymbolicLinkWriteTarget(display.to_path_buf()),
@@ -122,12 +113,12 @@ impl FileHost for NativeFileHost {
     ) -> Result<Option<Vec<u8>>, Self::Error> {
         let dir = open_authority_root(authority.root())?;
         let relative = relative_target(authority.root(), path)?;
-        let display = display_target(authority.root(), &relative);
+        let display = display_target(authority.root(), relative);
 
-        match dir.symlink_metadata(&relative) {
+        match dir.symlink_metadata(relative) {
             Ok(metadata) => {
                 let metadata = if metadata.file_type().is_symlink() {
-                    dir.metadata(&relative)
+                    dir.metadata(relative)
                         .map_err(|source| NativeHostError::InspectTarget {
                             path: display.clone(),
                             source,
@@ -148,7 +139,7 @@ impl FileHost for NativeFileHost {
                     path: display.clone(),
                     source,
                 };
-                let mut file = dir.open_with(&relative, &options).map_err(read_error)?;
+                let mut file = dir.open_with(relative, &options).map_err(read_error)?;
                 if !file.metadata().map_err(read_error)?.is_file() {
                     return Err(NativeHostError::UnsupportedFileType(display));
                 }
@@ -157,7 +148,7 @@ impl FileHost for NativeFileHost {
                 Ok(Some(bytes))
             }
             Err(source) if source.kind() == io::ErrorKind::NotFound => {
-                ensure_parent_directory(&dir, &relative, &display)?;
+                ensure_parent_directory(&dir, relative, &display)?;
                 Ok(None)
             }
             Err(source) => Err(NativeHostError::InspectTarget {
@@ -175,9 +166,9 @@ impl FileHost for NativeFileHost {
     ) -> Result<(), Self::Error> {
         let dir = open_authority_root(authority.root())?;
         let relative = relative_target(authority.root(), path)?;
-        let display = display_target(authority.root(), &relative);
-        inspect_write_target(&dir, &relative, &display)?;
-        file_store::write_atomic(&dir, &relative, bytes).map_err(|source| {
+        let display = display_target(authority.root(), relative);
+        inspect_write_target(&dir, relative, &display)?;
+        file_store::write_atomic(&dir, relative, bytes).map_err(|source| {
             NativeHostError::WriteFile {
                 path: display,
                 source,
@@ -188,9 +179,9 @@ impl FileHost for NativeFileHost {
     fn remove(&self, authority: &FileWriteAuthority, path: &Path) -> Result<(), Self::Error> {
         let dir = open_authority_root(authority.root())?;
         let relative = relative_target(authority.root(), path)?;
-        let display = display_target(authority.root(), &relative);
-        inspect_write_target(&dir, &relative, &display)?;
-        dir.remove_file(&relative)
+        let display = display_target(authority.root(), relative);
+        inspect_write_target(&dir, relative, &display)?;
+        dir.remove_file(relative)
             .map_err(|source| NativeHostError::RemoveFile {
                 path: display,
                 source,
